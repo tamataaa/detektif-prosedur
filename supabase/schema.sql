@@ -58,12 +58,31 @@ create table if not exists public.dp_latihan (
 create index if not exists idx_dp_latihan_tenant_created
   on public.dp_latihan (tenant_id, created_at asc);
 
+create table if not exists public.dp_students (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id uuid not null references public.dp_tenants(id) on delete cascade,
+  nama text not null,
+  kelas text not null,
+  avatar text not null default '🕵️',
+  progress jsonb not null default '{}'::jsonb,
+  sim boolean not null default false,
+  first_login_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+create unique index if not exists idx_dp_students_unique
+  on public.dp_students (tenant_id, lower(nama), kelas);
+
+create index if not exists idx_dp_students_tenant_seen
+  on public.dp_students (tenant_id, last_seen_at desc);
+
 -- ===== 2. KEAMANAN: AKTIFKAN RLS (TANPA AKSES LANGSUNG ANON) =====
 -- Seluruh baca/tulis dari browser melewati fungsi RPC SECURITY DEFINER di bawah
 -- sehingga pin_hash tidak pernah terekspos dan data antar sekolah tetap terisolasi.
 alter table public.dp_tenants enable row level security;
 alter table public.dp_scores enable row level security;
 alter table public.dp_latihan enable row level security;
+alter table public.dp_students enable row level security;
 
 -- ===== 3. FUNGSI RPC =====
 
@@ -222,6 +241,62 @@ begin
 end;
 $$;
 
+-- 3.4b Catat/perbarui siswa masuk & progresnya (langsung muncul di dashboard penguji)
+create or replace function public.dp_upsert_student(
+  p_username text,
+  p_nama text,
+  p_kelas text,
+  p_avatar text default '🕵️',
+  p_progress jsonb default '{}'::jsonb,
+  p_sim boolean default false
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_tenant_id uuid;
+  v_id uuid;
+begin
+  if coalesce(trim(p_nama), '') = '' or coalesce(trim(p_kelas), '') = '' then
+    raise exception 'Nama dan kelas wajib diisi.';
+  end if;
+
+  select id into v_tenant_id
+  from public.dp_tenants
+  where lower(username) = lower(trim(p_username))
+  limit 1;
+
+  if v_tenant_id is null then
+    raise exception 'Sekolah tidak ditemukan.';
+  end if;
+
+  insert into public.dp_students (
+    tenant_id, nama, kelas, avatar, progress, sim, first_login_at, last_seen_at
+  ) values (
+    v_tenant_id,
+    trim(p_nama),
+    trim(p_kelas),
+    coalesce(nullif(trim(p_avatar), ''), '🕵️'),
+    coalesce(p_progress, '{}'::jsonb),
+    coalesce(p_sim, false),
+    now(),
+    now()
+  )
+  on conflict (tenant_id, lower(nama), kelas)
+  do update set
+    nama = excluded.nama,
+    avatar = excluded.avatar,
+    progress = public.dp_students.progress || coalesce(excluded.progress, '{}'::jsonb),
+    sim = excluded.sim,
+    last_seen_at = now()
+  returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
 -- 3.5 Login penguji (Username + PIN)
 create or replace function public.dp_penguji_login(
   p_username text,
@@ -272,6 +347,7 @@ declare
   v_t public.dp_tenants%rowtype;
   v_scores jsonb;
   v_latihan jsonb;
+  v_students jsonb;
 begin
   select * into v_t
   from public.dp_tenants
@@ -321,6 +397,22 @@ begin
   from public.dp_latihan l
   where l.tenant_id = v_t.id;
 
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'id', st.id,
+      'nama', st.nama,
+      'kelas', st.kelas,
+      'avatar', st.avatar,
+      'progress', st.progress,
+      'sim', st.sim,
+      'first_login_at', st.first_login_at,
+      'last_seen_at', st.last_seen_at
+    ) order by st.first_login_at asc
+  ), '[]'::jsonb)
+  into v_students
+  from public.dp_students st
+  where st.tenant_id = v_t.id;
+
   return jsonb_build_object(
     'ok', true,
     'tenant', jsonb_build_object(
@@ -332,7 +424,8 @@ begin
       'bank_soal', v_t.bank_soal
     ),
     'scores', v_scores,
-    'latihan', v_latihan
+    'latihan', v_latihan,
+    'students', v_students
   );
 end;
 $$;
@@ -448,6 +541,7 @@ begin
 
   delete from public.dp_scores where tenant_id = v_t.id;
   delete from public.dp_latihan where tenant_id = v_t.id;
+  delete from public.dp_students where tenant_id = v_t.id;
 
   return jsonb_build_object('ok', true);
 end;
@@ -458,6 +552,7 @@ grant execute on function public.dp_list_schools() to anon, authenticated;
 grant execute on function public.dp_get_tenant_public(text) to anon, authenticated;
 grant execute on function public.dp_submit_score(text, text, text, text, timestamptz, timestamptz, int, int, int, text, text, jsonb, boolean) to anon, authenticated;
 grant execute on function public.dp_submit_latihan(text, text, text, text, smallint, timestamptz, jsonb, int, int, boolean) to anon, authenticated;
+grant execute on function public.dp_upsert_student(text, text, text, text, jsonb, boolean) to anon, authenticated;
 grant execute on function public.dp_penguji_login(text, text) to anon, authenticated;
 grant execute on function public.dp_penguji_dashboard_data(text, text) to anon, authenticated;
 grant execute on function public.dp_penguji_save_bank(text, text, jsonb) to anon, authenticated;

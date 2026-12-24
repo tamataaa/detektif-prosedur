@@ -159,6 +159,53 @@ const DB = {
     return { ok: true, mode: "local" };
   },
 
+  async upsertStudent(username, payload) {
+    const u = _normUser(username);
+    if (!u || !payload || !String(payload.nama || "").trim() || !String(payload.kelas || "").trim()) {
+      return { ok: false };
+    }
+    if (this.isCloud()) {
+      const id = await _rpc("dp_upsert_student", {
+        p_username: u,
+        p_nama: payload.nama,
+        p_kelas: payload.kelas,
+        p_avatar: payload.avatar || "🕵️",
+        p_progress: payload.progress || {},
+        p_sim: !!payload.sim
+      });
+      return { ok: true, mode: "cloud", id };
+    }
+    const key = "dp_students:" + u;
+    const list = _lsGet(key, []);
+    const now = new Date().toISOString();
+    const nm = String(payload.nama).trim();
+    const kl = String(payload.kelas).trim();
+    const idx = list.findIndex(s => String(s.nama || "").toLowerCase() === nm.toLowerCase() && s.kelas === kl);
+    if (idx >= 0) {
+      list[idx] = {
+        ...list[idx],
+        nama: nm,
+        avatar: payload.avatar || list[idx].avatar || "🕵️",
+        progress: { ...(list[idx].progress || {}), ...(payload.progress || {}) },
+        sim: !!payload.sim,
+        last_seen_at: now
+      };
+    } else {
+      list.push({
+        id: "local-st-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        nama: nm,
+        kelas: kl,
+        avatar: payload.avatar || "🕵️",
+        progress: { ...(payload.progress || {}) },
+        sim: !!payload.sim,
+        first_login_at: now,
+        last_seen_at: now
+      });
+    }
+    _lsSet(key, list);
+    return { ok: true, mode: "local" };
+  },
+
   async pengujiLogin(username, pin) {
     const u = _normUser(username);
     if (this.isCloud()) {
@@ -180,7 +227,8 @@ const DB = {
       ok: true,
       tenant: _pubTenant(t),
       scores: _lsGet("dp_scores:" + u, []),
-      latihan: _lsGet("dp_latihan:" + u, [])
+      latihan: _lsGet("dp_latihan:" + u, []),
+      students: _lsGet("dp_students:" + u, [])
     };
   },
 
@@ -245,6 +293,7 @@ const DB = {
     }
     localStorage.removeItem("dp_scores:" + u);
     localStorage.removeItem("dp_latihan:" + u);
+    localStorage.removeItem("dp_students:" + u);
     return { ok: true };
   }
 };

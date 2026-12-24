@@ -5,8 +5,8 @@ const J=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=t=>t?new Date(t).toLocaleString("id-ID",{dateStyle:"short",timeStyle:"short"}):"-";
 const L="ABCD";
-const TABS=[["rekap","📊 Rekap Nilai"],["latihan","📝 Hasil Latihan"],["analisis","📈 Analisis Soal"],["uji","🧪 Uji Coba"],["bank","📚 Bank Soal"],["atur","⚙️ Pengaturan"]];
-let tab="rekap",kelas="",draft=null,state={tenant:{username:auth.username,nama_sekolah:auth.nama_sekolah||auth.username,aktif:true,config:{},bank_soal:null},scores:[],latihan:[]};
+const TABS=[["siswa","👥 Daftar Siswa"],["rekap","📊 Rekap Nilai"],["latihan","📝 Hasil Latihan"],["analisis","📈 Analisis Soal"],["uji","🧪 Uji Coba"],["bank","📚 Bank Soal"],["atur","⚙️ Pengaturan"]];
+let tab="rekap",kelas="",draft=null,state={tenant:{username:auth.username,nama_sekolah:auth.nama_sekolah||auth.username,aktif:true,config:{},bank_soal:null},scores:[],latihan:[],students:[]};
 
 $("#logout").onclick=async()=>{if(await askConfirm({icon:"🔐",title:"Keluar dari Dashboard Penguji?",text:"Kamu akan kembali ke halaman awal. Data nilai dan soal tetap tersimpan.",yes:"Ya, Keluar",no:"Batal, Tetap di Sini"})){sessionStorage.removeItem("dp_role");sessionStorage.removeItem("dp_penguji_auth");location.href="index.html"}};
 
@@ -23,7 +23,7 @@ async function loadDashboard(keepDraft=false){
       sessionStorage.removeItem("dp_role");sessionStorage.removeItem("dp_penguji_auth");
       location.href="index.html";return;
     }
-    state={tenant:res.tenant,scores:Array.isArray(res.scores)?res.scores:[],latihan:Array.isArray(res.latihan)?res.latihan:[]};
+    state={tenant:res.tenant,scores:Array.isArray(res.scores)?res.scores:[],latihan:Array.isArray(res.latihan)?res.latihan:[],students:Array.isArray(res.students)?res.students:[]};
     auth.nama_sekolah=state.tenant.nama_sekolah;
     sessionStorage.setItem("dp_penguji_auth",JSON.stringify(auth));
     applyTenantRuntime(state.tenant);
@@ -45,22 +45,80 @@ const avOf=x=>x.avatar||J("dp_done:"+auth.username+"|"+String(x.nama).toLowerCas
 const itemBar=(label,w,n)=>{const sl=n?Math.round(w/n*100):0,bn=n?100-sl:0,tag=!n?"":sl>=50?"🔥 Sulit":sl>=25?"🟡 Sedang":"🟢 Mudah";
   return `<div class="mt-3"><div class="text-sm font-bold">${label}</div><div class="bar two my-1">${n?`<i class="g" style="width:${bn}%"></i><i style="width:${sl}%"></i>`:""}</div><div class="flex justify-between text-xs font-bold flex-wrap gap-1"><span class="text-emerald-700">✅ Benar ${bn}% (${n-w} siswa)</span><span class="text-rose-700">❌ Salah ${sl}% (${w} siswa)</span><span>${tag}</span></div></div>`};
 const data=()=>state.scores;
+const skey=x=>String(x.nama||"").trim().toLowerCase()+"|"+String(x.kelas||"").trim();
+const progLabel=p=>{const d=[];if(p?.materi)d.push("Materi");if(p?.t1)d.push("T1");if(p?.t2)d.push("T2");if(p?.t3)d.push("T3");if(p?.kuis)d.push("Kuis");return d.length?"Progres: "+d.join(", "):"Baru masuk"};
+const progBadges=p=>[["materi","📖 Materi"],["t1","🧩 T1"],["t2","🔍 T2"],["t3","🎬 T3"],["kuis","🏆 Kuis"]].map(([k,lbl])=>`<span style="display:inline-block;padding:2px 6px;margin:1px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid ${p?.[k]?"#10b981":"#cbd5e1"};background:${p?.[k]?"#ecfdf5":"#f1f5f9"};color:${p?.[k]?"#047857":"#64748b"}">${lbl}</span>`).join("");
+function mergedStudents(){
+  const map=new Map();
+  for(const st of state.students){
+    const k=skey(st);
+    map.set(k,{nama:st.nama,kelas:st.kelas,avatar:st.avatar,progress:{...(st.progress||{})},sim:!!st.sim,first_login_at:st.first_login_at,last_seen_at:st.last_seen_at,lastScore:null});
+  }
+  for(const l of state.latihan){
+    const k=skey(l);
+    const cur=map.get(k)||{nama:l.nama,kelas:l.kelas,avatar:l.avatar,progress:{},sim:!!l.sim,first_login_at:l.waktu,last_seen_at:l.waktu,lastScore:null};
+    if(l.tahap===2)cur.progress.t2=1;
+    if(l.tahap===3)cur.progress.t3=1;
+    if(!cur.avatar&&l.avatar)cur.avatar=l.avatar;
+    if(l.waktu&&(!cur.last_seen_at||new Date(l.waktu)>new Date(cur.last_seen_at)))cur.last_seen_at=l.waktu;
+    map.set(k,cur);
+  }
+  for(const s of state.scores){
+    const k=skey(s);
+    const cur=map.get(k)||{nama:s.nama,kelas:s.kelas,avatar:s.avatar,progress:{},sim:!!s.sim,first_login_at:s.mulai||s.selesai,last_seen_at:s.selesai||s.mulai,lastScore:null};
+    cur.progress.kuis=1;
+    if(!cur.avatar&&s.avatar)cur.avatar=s.avatar;
+    cur.lastScore=s;
+    const t=s.selesai||s.waktu;
+    if(t&&(!cur.last_seen_at||new Date(t)>new Date(cur.last_seen_at)))cur.last_seen_at=t;
+    map.set(k,cur);
+  }
+  return [...map.values()].sort((a,b)=>new Date(b.last_seen_at||0)-new Date(a.last_seen_at||0));
+}
 const V={
+siswa(v){
+  const all=mergedStudents(),rows=all.filter(x=>!kelas||x.kelas===kelas);
+  const doneCnt=rows.filter(x=>x.lastScore).length;
+  v.innerHTML=`<div class="card"><div class="flex flex-wrap gap-2 items-center noprint">
+   <select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===kelas?"selected":""}>${E(k)}</option>`).join("")}</select>
+   <button class="btn btn-soft" id="rf">🔄 Muat Ulang</button>
+   <button class="btn btn-primary" id="xl">⬇️ Excel (CSV)</button><button class="btn btn-soft" id="pd">📄 PDF / Cetak</button></div>
+   <div class="flex flex-wrap gap-2 mt-3">
+     <span class="chip">👥 Total Siswa Masuk: ${rows.length}</span>
+     <span class="chip" style="background:#ecfdf5;border-color:#10b981;color:#047857">✅ Selesai Kuis: ${doneCnt}</span>
+     <span class="chip" style="background:#eef2ff;border-color:#6366f1;color:#3730a3">⏳ Belum Kuis: ${rows.length-doneCnt}</span>
+   </div>
+   <div id="rp" class="tblwrap mt-3"><h3 class="font-display text-lg p-3 pb-1">Daftar Siswa Masuk – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
+   <table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Waktu Masuk</th><th>Aktivitas Terakhir</th><th>Progres</th><th>Status / Skor Kuis</th></tr>
+   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${fmt(x.first_login_at)}</td><td>${fmt(x.last_seen_at)}</td><td>${progBadges(x.progress)}</td><td>${x.lastScore?`<b>${x.lastScore.skor}</b> · ${E(x.lastScore.status||"")}`:"⏳ Belum selesai kuis"}</td></tr>`).join("")||`<tr><td colspan="7" class="text-center p-4">Belum ada siswa yang masuk.</td></tr>`}</table></div></div>`;
+  $("#fk").onchange=e=>{kelas=e.target.value;render()};
+  $("#rf").onclick=()=>loadDashboard(true);
+  $("#pd").onclick=()=>printEl($("#rp"));
+  $("#xl").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+   const c=["No,Nama,Kelas,Waktu Masuk,Aktivitas Terakhir,Progres,Skor Kuis,Status",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.first_login_at),fmt(x.last_seen_at),progLabel(x.progress),x.lastScore?x.lastScore.skor:"-",x.lastScore?x.lastScore.status:"BELUM KUIS"].map(q).join(","))].join("\r\n");
+   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="daftar-siswa-"+auth.username+".csv";a.click()};
+},
 rekap(v){
-  const all=data(),ks=KELAS,rows=all.filter(x=>!kelas||x.kelas===kelas);
+  const all=data(),ks=KELAS,scoredRows=all.filter(x=>!kelas||x.kelas===kelas);
+  const scoredKeys=new Set(scoredRows.map(skey));
+  const pendingRows=state.students.filter(st=>(!kelas||st.kelas===kelas)&&!scoredKeys.has(skey(st))).map(st=>({
+    nama:st.nama,kelas:st.kelas,avatar:st.avatar,sim:!!st.sim,
+    mulai:st.first_login_at,selesai:null,skor:null,status:"BELUM KUIS",gelar:progLabel(st.progress)
+  }));
+  const rows=[...scoredRows,...pendingRows];
   v.innerHTML=`<div class="card"><div class="flex flex-wrap gap-2 items-center noprint">
    <select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${ks.map(k=>`<option ${k===kelas?"selected":""}>${E(k)}</option>`).join("")}</select>
    <button class="btn btn-soft" id="rf">🔄 Muat Ulang</button>
    <button class="btn btn-primary" id="xl">⬇️ Excel (CSV)</button><button class="btn btn-soft" id="pd">📄 PDF / Cetak</button></div>
    <div id="rp" class="tblwrap mt-3"><h3 class="font-display text-lg p-3 pb-1">Rekap Hasil Belajar – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
-   <table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Mulai</th><th>Selesai</th><th>Skor</th><th>Status</th><th>Gelar</th></tr>
-   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${fmt(x.mulai)}</td><td>${fmt(x.selesai||x.waktu)}</td><td><b>${x.skor}</b></td><td>${E(x.status||"")}</td><td>${E(x.gelar||"")}</td></tr>`).join("")||`<tr><td colspan="8" class="text-center p-4">Belum ada data pengerjaan.</td></tr>`}</table>
-   <p class="text-xs p-3 pt-2">🧪 = hasil uji coba penguji. Rata-rata skor: <b>${rows.length?(rows.reduce((a,x)=>a+x.skor,0)/rows.length).toFixed(1):"-"}</b> • Lulus: <b>${rows.filter(x=>String(x.status||"").toUpperCase()==="LULUS").length}/${rows.length}</b></p></div></div>`;
+   <table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Mulai</th><th>Selesai</th><th>Skor</th><th>Status</th><th>Gelar / Progres</th></tr>
+   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${fmt(x.mulai)}</td><td>${x.selesai?fmt(x.selesai||x.waktu):"-"}</td><td>${x.skor!==null&&x.skor!==undefined?`<b>${x.skor}</b>`:"-"}</td><td>${x.status==="BELUM KUIS"?"⏳ BELUM KUIS":E(x.status||"")}</td><td>${E(x.gelar||"")}</td></tr>`).join("")||`<tr><td colspan="8" class="text-center p-4">Belum ada siswa yang masuk.</td></tr>`}</table>
+   <p class="text-xs p-3 pt-2">🧪 = hasil uji coba penguji. Siswa masuk: <b>${new Set(rows.map(skey)).size}</b> • Selesai kuis: <b>${scoredRows.length}</b> • Rata-rata skor: <b>${scoredRows.length?(scoredRows.reduce((a,x)=>a+x.skor,0)/scoredRows.length).toFixed(1):"-"}</b> • Lulus: <b>${scoredRows.filter(x=>String(x.status||"").toUpperCase()==="LULUS").length}/${scoredRows.length}</b></p></div></div>`;
   $("#fk").onchange=e=>{kelas=e.target.value;render()};
   $("#rf").onclick=()=>loadDashboard(true);
   $("#pd").onclick=()=>printEl($("#rp"));
   $("#xl").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
-   const c=["No,Nama,Kelas,Mulai,Selesai,Skor,Status,Gelar",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.mulai),fmt(x.selesai||x.waktu),x.skor,x.status,x.gelar].map(q).join(","))].join("\r\n");
+   const c=["No,Nama,Kelas,Mulai,Selesai,Skor,Status,Gelar/Progres",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.mulai),x.selesai?fmt(x.selesai||x.waktu):"-",x.skor!==null&&x.skor!==undefined?x.skor:"-",x.status,x.gelar].map(q).join(","))].join("\r\n");
    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="rekap-nilai-"+auth.username+".csv";a.click()};
 },
 latihan(v){

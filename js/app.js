@@ -88,7 +88,9 @@ $("#loginForm").onsubmit=async e=>{
   try{
     await DB.loadTenantPublic(sekolah);
     user={nama:$("#inNama").value.trim(),sekolah,sekolahNama:found.nama_sekolah,kelas:$("#inKelas").value.trim()};
-    store.set("dp_user",user);store.set("dp_bypass",false);loadDone();sfx.ok();await startApp();
+    store.set("dp_user",user);store.set("dp_bypass",false);loadDone();
+    await syncStudentProgress();
+    sfx.ok();await startApp();
   }catch(err){
     sfx.no();alert("Gagal memuat data sekolah: "+(err.message||"periksa koneksi internet."));
   }finally{
@@ -97,8 +99,26 @@ $("#loginForm").onsubmit=async e=>{
 };
 const updateProfilIcon=()=>{$("#btnProfil").textContent=done.av||"👤"};
 function setStart(){$("#btnStart").textContent=user?"▶ Lanjutkan, Detektif "+user.nama.split(" ")[0]:"▶ Mulai Misi"}
+function syncStudentProgress(){
+  if(!user||!user.sekolah)return Promise.resolve();
+  return DB.upsertStudent(user.sekolah,{
+    nama:user.nama,
+    kelas:user.kelas,
+    avatar:done.av||"🕵️",
+    progress:{
+      materi:done.materi?1:0,
+      t1:done.t1?1:0,
+      t2:done.t2?1:0,
+      t3:done.t3?1:0,
+      latihan:latihanDone()?1:0,
+      kuis:done.kuis?1:0
+    },
+    sim:!!store.get("dp_bypass",false)
+  }).catch(()=>{});
+}
 async function startApp(){
   try{const t=await DB.loadTenantPublic(user.sekolah);if(t&&t.nama_sekolah){user.sekolahNama=t.nama_sekolah;store.set("dp_user",user)}}catch{}
+  syncStudentProgress();
   $("#hNama").textContent=user.nama;
   const hs=$("#hSekolah");if(hs)hs.textContent="🏫 "+(user.sekolahNama||user.sekolah)+" · Kelas "+user.kelas;
   updateProfilIcon();go("home");
@@ -126,7 +146,7 @@ function showSlide(i){
   $("#slideNo").textContent=`Slide ${si+1}/${SLIDES.length}`;
   $("#dots").innerHTML=SLIDES.map((_,k)=>`<span class="dot ${k===si?"on":""}"></span>`).join("");
   $("#prevSlide").style.visibility=si?"visible":"hidden";
-  const last=si===SLIDES.length-1;if(last){done.materi=1;saveDone()}
+  const last=si===SLIDES.length-1;if(last&&!done.materi){done.materi=1;saveDone();syncStudentProgress()}
   $("#nextSlide").textContent=last?"Ke Latihan 🔍":"Lanjut ▶";
 }
 $("#prevSlide").onclick=()=>{sfx.click();showSlide(si-1)};
@@ -170,7 +190,7 @@ function drop(z){
   if(!selCard||z.classList.contains("good"))return;
   if(selCard.dataset.key===z.dataset.zone){
     z.classList.add("good");z.appendChild(selCard);selCard.draggable=false;selCard.classList.remove("sel");sfx.ok();selCard=null;
-    if(++placed===STRUKTUR.length){setTimeout(()=>{sfx.win();confetti();$("#t1done").classList.remove("hidden");if(!done.t1){done.t1=1;saveDone();if(latihanDone()){done.latihan=1;saveDone()}renderTahapNav();setTimeout(()=>unlockBadge("t1"),1000)}},400)}
+    if(++placed===STRUKTUR.length){setTimeout(()=>{sfx.win();confetti();$("#t1done").classList.remove("hidden");if(!done.t1){done.t1=1;saveDone();if(latihanDone()){done.latihan=1;saveDone()}renderTahapNav();syncStudentProgress();setTimeout(()=>unlockBadge("t1"),1000)}},400)}
   }else{
     z.classList.remove("bad");void z.offsetWidth;z.classList.add("bad");sfx.no();
     setTimeout(()=>z.classList.remove("bad"),700);
@@ -211,6 +231,7 @@ const mark=(k,Q)=>r=>{if(Object.keys(r).length!==Q.length)return;
   const payload={nama:user.nama,kelas:user.kelas,avatar:done.av||"🕵️",tahap:k==="t2"?2:3,waktu:new Date().toISOString(),jawab:[...r],benar:Q.filter((q,i)=>r[i]===q.a).length,total:Q.length,sim:!!store.get("dp_bypass",false)};
   const lg=store.get("dp_latihan",[]);lg.push({...payload,sekolah:user.sekolah});store.set("dp_latihan",lg);
   DB.submitLatihan(user.sekolah,payload).catch(()=>{});
+  syncStudentProgress();
   if(first)setTimeout(()=>unlockBadge(k),1300)};
 /* ===== Tahap 2 ===== */
 let zoom=100;
@@ -236,6 +257,7 @@ $("#kuisSubmit").onclick=async()=>{
   const benar=Q_KUIS.filter((q,i)=>jawab[i]===q.a).length, cfg=getConfig(), skor=benar*cfg.bobot, max=cfg.bobot*Q_KUIS.length, h=hasilFor(skor,max);
   const payload={nama:user.nama,kelas:user.kelas,avatar:done.av||"🕵️",mulai:window._mulai,selesai:new Date().toISOString(),skor,max,benar,gelar:h.gelar,status:h.status,jawab:[...jawab],sim:!!store.get("dp_bypass",false)};
   const log=store.get("dp_scores",[]);log.push({...payload,sekolah:user.sekolah});store.set("dp_scores",log);
+  done.kuis=1;saveDone();syncStudentProgress();
   const syncEl=$("#syncStatus");
   try{
     const sr=await DB.submitScore(user.sekolah,payload);
@@ -369,7 +391,7 @@ function renderProfil(){
    <div class="grid grid-cols-2 gap-3 mt-3">${B.map(([i,t,d,ok])=>`<div class="bdg ${ok?"":"off"}"><div class="ic">${ok?i:"🔒"}</div><b class="font-display text-indigo-900 block">${t}</b><div class="text-xs text-slate-600 mt-0.5">${d}</div></div>`).join("")}</div></div>
   <div class="card mt-4 text-center"><button id="btnLogout" class="btn" style="background:#ef4444;color:#fff">🚪 Keluar / Ganti Sesi</button>
    <p class="text-xs mt-2 text-slate-500">Gunakan jika perangkat dipakai bergantian, supaya data tiap siswa tidak tercampur.</p></div>`;
-  $$("[data-av]").forEach(b=>b.onclick=()=>{done.av=b.dataset.av;saveDone();(AVSFX[AV.indexOf(b.dataset.av)]||sfx.click)();updateProfilIcon();renderProfil()});
+  $$("[data-av]").forEach(b=>b.onclick=()=>{done.av=b.dataset.av;saveDone();syncStudentProgress();(AVSFX[AV.indexOf(b.dataset.av)]||sfx.click)();updateProfilIcon();renderProfil()});
   $("#btnLogout").onclick=async()=>{if(!await askConfirm({icon:"🚪",title:"Yakin mau keluar, Detektif?",text:"Progres, lencana, dan nilaimu tetap tersimpan. Teman yang memakai perangkat ini bisa masuk dengan identitasnya sendiri.",yes:"Ya, Keluar",no:"Batal, Lanjut Misi"}))return;store.set("dp_user",null);localStorage.removeItem("dp_bypass");user=null;done={};updateProfilIcon();$("#inNama").value="";$("#inKelas").value="";showPenguji(false);sfx.click();go("login")};
 }
 go("landing");
