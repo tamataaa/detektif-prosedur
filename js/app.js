@@ -42,7 +42,7 @@ function go(name){
   $("#topTitle").textContent=TITLES[name]||"Detektif Prosedur 🔍";
   if(name==="home")renderMenu();
   if(name==="profil")renderProfil();
-  if(name==="login")loadSchoolOptions();
+  if(name==="login"){setLoginView("register");loadSchoolOptions()}
   if(name==="landing"){setStart();bgmOn()}else bgmStop();
   if(name==="materi")showSlide(0);
   if(name==="latihan")showTahap(1);
@@ -62,37 +62,101 @@ $$(".mutebtn").forEach(b=>b.onclick=toggleMute);setMute();
 /* ===== Login ===== */
 let schoolsCache=[];
 async function loadSchoolOptions(){
-  const sel=$("#inSekolah");if(!sel)return;
+  const sels=[$("#inSekolah"),$("#inRetSekolah")].filter(Boolean);if(!sels.length)return;
   const preset=new URLSearchParams(location.search).get("sekolah")||(user&&user.sekolah)||"";
   try{
     schoolsCache=await DB.listSchools();
     if(!schoolsCache.length){
-      sel.innerHTML=`<option value="">-- Belum ada sekolah aktif --</option>`;
+      sels.forEach(sel=>{sel.innerHTML=`<option value="">-- Belum ada sekolah aktif --</option>`});
       return;
     }
-    sel.innerHTML=`<option value="">-- Pilih sekolah --</option>`+schoolsCache.map(s=>`<option value="${esc(s.username)}">${esc(s.nama_sekolah)}</option>`).join("");
-    if(preset&&schoolsCache.some(s=>s.username.toLowerCase()===preset.toLowerCase())){
-      sel.value=schoolsCache.find(s=>s.username.toLowerCase()===preset.toLowerCase()).username;
-    }
+    const opts=`<option value="">-- Pilih sekolah --</option>`+schoolsCache.map(s=>`<option value="${esc(s.username)}">${esc(s.nama_sekolah)}</option>`).join("");
+    const match=preset&&schoolsCache.find(s=>s.username.toLowerCase()===preset.toLowerCase());
+    sels.forEach(sel=>{
+      const cur=sel.value;
+      sel.innerHTML=opts;
+      if(cur&&schoolsCache.some(s=>s.username===cur))sel.value=cur;
+      else if(match)sel.value=match.username;
+    });
   }catch{
-    sel.innerHTML=`<option value="">-- Gagal memuat sekolah, periksa koneksi --</option>`;
+    sels.forEach(sel=>{sel.innerHTML=`<option value="">-- Gagal memuat sekolah, periksa koneksi --</option>`});
   }
 }
+function showNotice(o){return new Promise(res=>{const m=document.createElement("div");m.className="modal";
+  m.innerHTML=`<div class="card"><div class="case-badge">NOTIFIKASI DETEKTIF</div><div class="text-6xl float my-2">${o.icon||"⚠️"}</div><h3 class="font-display text-2xl text-indigo-900 mt-1">${esc(o.title)}</h3><p class="mt-2 text-slate-700 text-sm leading-relaxed">${esc(o.text)}</p><div class="mt-5"><button class="btn btn-primary" data-ok="1">${esc(o.btn||"Mengerti")}</button></div></div>`;
+  m.onclick=e=>{if(e.target.closest("[data-ok]")||e.target===m){m.remove();res()}};document.body.appendChild(m)})}
+$("#inNama").addEventListener("input",()=>{const e=$("#loginErr");if(e)e.classList.add("hidden")});
+$("#inSekolah").addEventListener("change",()=>{const e=$("#loginErr");if(e)e.classList.add("hidden")});
 $("#loginForm").onsubmit=async e=>{
   e.preventDefault();
+  const errEl=$("#loginErr");if(errEl){errEl.classList.add("hidden");errEl.textContent=""}
   const btn=e.submitter||$("#loginForm button");
+  const nama=$("#inNama").value.trim().replace(/\s+/g," ");
   const sekolah=$("#inSekolah").value.trim();
+  const kelas=$("#inKelas").value.trim();
   const found=schoolsCache.find(s=>s.username===sekolah);
+  if(!nama){sfx.no();if(errEl){errEl.textContent="Nama lengkap wajib diisi.";errEl.classList.remove("hidden")}$("#inNama").focus();return}
   if(!sekolah||!found){sfx.no();alert("Pilih nama sekolah terlebih dahulu ya!");return}
-  const orig=btn.textContent;btn.disabled=true;btn.textContent="⏳ Memuat data sekolah...";
+  const orig=btn.textContent;btn.disabled=true;btn.textContent="⏳ Memeriksa nama & memuat data...";
   try{
+    const reg=await DB.registerStudent(sekolah,{nama,kelas,avatar:"🕵️",sim:false});
+    if(!reg||!reg.ok){
+      sfx.no();
+      const msg=(reg&&reg.error)||"Gagal mendaftarkan nama siswa.";
+      if(errEl){errEl.textContent=msg;errEl.classList.remove("hidden")}
+      if(reg&&reg.duplicate){
+        await showNotice({icon:"⚠️",title:"Nama Sudah Terdaftar!",text:msg,btn:"Ganti Nama"});
+        $("#inNama").focus();$("#inNama").select();
+      }
+      return;
+    }
     await DB.loadTenantPublic(sekolah);
-    user={nama:$("#inNama").value.trim(),sekolah,sekolahNama:found.nama_sekolah,kelas:$("#inKelas").value.trim()};
+    user={nama:reg.nama||nama,sekolah,sekolahNama:found.nama_sekolah,kelas};
     store.set("dp_user",user);store.set("dp_bypass",false);loadDone();
-    await syncStudentProgress();
     sfx.ok();await startApp();
   }catch(err){
     sfx.no();alert("Gagal memuat data sekolah: "+(err.message||"periksa koneksi internet."));
+  }finally{
+    btn.disabled=false;btn.textContent=orig;
+  }
+};
+$("#btnMasukLama").onclick=()=>{sfx.click();setLoginView("returning")};
+$("#btnBalikReg").onclick=()=>{sfx.click();setLoginView("register")};
+$("#inRetNama").addEventListener("input",()=>{const e=$("#retErr");if(e)e.classList.add("hidden")});
+$("#inRetSekolah").addEventListener("change",()=>{const e=$("#retErr");if(e)e.classList.add("hidden")});
+$("#returningForm").onsubmit=async e=>{
+  e.preventDefault();
+  const errEl=$("#retErr");if(errEl){errEl.classList.add("hidden");errEl.textContent=""}
+  const btn=e.submitter||$("#returningForm button");
+  const sekolah=$("#inRetSekolah").value.trim();
+  const nama=$("#inRetNama").value.trim().replace(/\s+/g," ");
+  if(!sekolah){sfx.no();if(errEl){errEl.textContent="Pilih nama sekolah terlebih dahulu ya.";errEl.classList.remove("hidden")}return}
+  if(!nama){sfx.no();if(errEl){errEl.textContent="Nama lengkap wajib diisi.";errEl.classList.remove("hidden")}$("#inRetNama").focus();return}
+  const orig=btn.textContent;btn.disabled=true;btn.textContent="⏳ Mencari akunmu...";
+  try{
+    const res=await DB.loginStudent(sekolah,nama);
+    if(!res||!res.ok){
+      sfx.no();
+      if(errEl){errEl.textContent=(res&&res.error)||"Akun tidak ditemukan.";errEl.classList.remove("hidden")}
+      $("#inRetNama").focus();
+      return;
+    }
+    user={nama:res.student.nama,sekolah:res.tenant.username,sekolahNama:res.tenant.nama_sekolah,kelas:res.student.kelas};
+    store.set("dp_user",user);store.set("dp_bypass",false);loadDone();
+    const sp=res.student.progress||{};
+    if(sp.materi)done.materi=1;
+    if(sp.t1)done.t1=1;
+    if(sp.t2)done.t2=1;
+    if(sp.t3)done.t3=1;
+    if(sp.latihan||(done.t1&&done.t2&&done.t3))done.latihan=1;
+    if(sp.kuis)done.kuis=1;
+    if(res.student.avatar&&!done.av)done.av=res.student.avatar;
+    saveDone();
+    sfx.ok();
+    await startApp({returning:true});
+  }catch(err){
+    sfx.no();
+    if(errEl){errEl.textContent="Gagal terhubung ke server: "+(err.message||"periksa koneksi.");errEl.classList.remove("hidden")}
   }finally{
     btn.disabled=false;btn.textContent=orig;
   }
@@ -116,12 +180,21 @@ function syncStudentProgress(){
     sim:!!store.get("dp_bypass",false)
   }).catch(()=>{});
 }
-async function startApp(){
+async function startApp({returning=false}={}){
   try{const t=await DB.loadTenantPublic(user.sekolah);if(t&&t.nama_sekolah){user.sekolahNama=t.nama_sekolah;store.set("dp_user",user)}}catch{}
   syncStudentProgress();
+  const hsalam=$("#hSalam");if(hsalam)hsalam.textContent=returning?"Selamat Datang Kembali":"Halo";
   $("#hNama").textContent=user.nama;
   const hs=$("#hSekolah");if(hs)hs.textContent="🏫 "+(user.sekolahNama||user.sekolah)+" · Kelas "+user.kelas;
   updateProfilIcon();go("home");
+  if(returning){
+    await showNotice({
+      icon:done.av||"🕵️‍♂️",
+      title:"Selamat Datang Kembali, "+user.nama+"!",
+      text:"Senang melihatmu kembali di "+(user.sekolahNama||user.sekolah)+" (Kelas "+user.kelas+"). Progres belajarmu sebelumnya sudah dipulihkan, yuk lanjutkan misimu!",
+      btn:"Lanjutkan Misi 🔍"
+    });
+  }
 }
 if(user){$("#inNama").value=user.nama;$("#inKelas").value=user.kelas}
 loadSchoolOptions();
@@ -281,7 +354,25 @@ $("#kuisSubmit").onclick=async()=>{
   String(h.status||"").toUpperCase()==="LULUS"?(sfx.win(),confetti()):sfx.no();
 };
 $("#kuisRetry").onclick=()=>$("#kuisStart").click();
-function showPenguji(on){$("#siswaCard").classList.toggle("hidden",on);$("#pengujiBox").classList.toggle("hidden",!on);$("#pengujiRow").classList.toggle("hidden",on);$("#pinErr").classList.add("hidden");if($("#inUserPenguji"))$("#inUserPenguji").value="";$("#inPin").value="";if(on){if($("#inUserPenguji"))$("#inUserPenguji").focus();else $("#inPin").focus()}}
+function setLoginView(mode){
+  $("#siswaCard").classList.toggle("hidden",mode!=="register");
+  if($("#siswaLoginBox"))$("#siswaLoginBox").classList.toggle("hidden",mode!=="returning");
+  $("#pengujiBox").classList.toggle("hidden",mode!=="penguji");
+  $("#pengujiRow").classList.toggle("hidden",mode==="penguji");
+  $("#pinErr").classList.add("hidden");
+  if($("#retErr"))$("#retErr").classList.add("hidden");
+  if($("#loginErr"))$("#loginErr").classList.add("hidden");
+  if(mode==="penguji"){
+    if($("#inUserPenguji"))$("#inUserPenguji").value="";
+    $("#inPin").value="";
+    if($("#inUserPenguji"))$("#inUserPenguji").focus();else $("#inPin").focus();
+  }else if(mode==="returning"){
+    if($("#inRetSekolah")&&!$("#inRetSekolah").value&&$("#inSekolah").value)$("#inRetSekolah").value=$("#inSekolah").value;
+    if($("#inRetNama")&&!$("#inRetNama").value&&$("#inNama").value.trim())$("#inRetNama").value=$("#inNama").value.trim();
+    if($("#inRetNama"))$("#inRetNama").focus();
+  }
+}
+function showPenguji(on){setLoginView(on?"penguji":"register")}
 $("#btnPenguji").onclick=()=>showPenguji(true);$("#pengujiBack").onclick=()=>showPenguji(false);
 $("#inUserPenguji").onkeydown=e=>{if(e.key==="Enter")$("#inPin").focus()};
 $("#inPin").onkeydown=e=>{if(e.key==="Enter")$("#pengujiGo").click()};

@@ -31,7 +31,58 @@ const SLIDES = [
 <li><b>Langkah-Langkah:</b> tahapan berurutan dari awal sampai selesai (tidak boleh acak!).</li>
 <li><b>Penegasan Ulang / Penutup:</b> bagian akhir berupa kesimpulan atau penegasan dari tujuan akhir.</li></ol>`,
 
-`<h3>5️⃣ Trik Bedakan TERSURAT vs TERSIRAT</h3>
+`<h3>5️⃣ Contoh Teks Prosedur</h3>
+<p class="font-display text-lg text-amber-700 mb-2">🍧 RESEP SOP BUAH ANTI GAGAL</p>
+<div class="box">
+  <p><b>Tujuan</b></p>
+  <p class="mt-1">Sop buah adalah hidangan segar yang cocok dinikmati saat cuaca panas, berbuka puasa, atau dijadikan sajian bagi tamu yang berkunjung ke rumah. Namun, salah satu tantangan saat membuat sop buah adalah menjaga buahnya tetap segar dan kuahnya tidak hambar. Nah, bagaimana cara membuat sop buah anti gagal yang menyegarkan? Ikuti resepnya ya!</p>
+</div>
+<div class="box">
+  <p><b>Material (Alat dan Bahan)</b></p>
+  <p class="mt-2 font-bold">Bahan Buah:</p>
+  <ul class="list-disc pl-5 mt-1 space-y-0.5">
+    <li>300 gram melon</li>
+    <li>300 gram semangka</li>
+    <li>200 gram pepaya</li>
+    <li>1 buah naga</li>
+    <li>2 buah apel</li>
+    <li>150 gram anggur</li>
+  </ul>
+  <p class="mt-3 font-bold">Bahan Kuah dan Pelengkap:</p>
+  <ul class="list-disc pl-5 mt-1 space-y-0.5">
+    <li>200 gram nata de coco, tiriskan</li>
+    <li>100 gram gula pasir</li>
+    <li>200 ml air untuk merebus gula</li>
+    <li>500 ml susu cair dingin</li>
+    <li>4 sdm sirop cocopandan</li>
+    <li>3 sdm susu kental manis</li>
+    <li>1 sdm biji selasih</li>
+    <li>100 ml air hangat untuk merendam selasih</li>
+    <li>¼ sdt garam</li>
+    <li>500 ml air matang untuk merendam apel</li>
+    <li>Es batu secukupnya</li>
+  </ul>
+</div>
+<div class="box">
+  <p><b>Langkah-Langkah</b></p>
+  <p class="mt-2 font-bold">Cara Membuat Sop Buah:</p>
+  <ol class="list-decimal pl-5 mt-1 space-y-1">
+    <li>Pertama, rebus gula pasir dengan 200 ml air sambil diaduk hingga larut. Dinginkan.</li>
+    <li>Rendam biji selasih dalam air hangat hingga mengembang, lalu tiriskan.</li>
+    <li>Cuci bersih semua buah. Kupas melon, pepaya, dan buah naga, serta buang kulit semangka. Buang juga bijinya.</li>
+    <li>Potong buah berbentuk dadu dengan ukuran yang seragam. Belah anggur menjadi dua dan buang bijinya.</li>
+    <li>Rendam potongan apel dalam air garam selama 5 menit agar tidak cepat kecokelatan. Bilas, lalu tiriskan.</li>
+    <li>Campurkan air gula, susu cair, sirop, dan susu kental manis dalam wadah besar. Aduk rata dan cicipi.</li>
+    <li>Masukkan potongan buah, nata de coco, dan selasih. Aduk perlahan agar buah tidak hancur.</li>
+    <li>Dinginkan di dalam kulkas selama 30 menit. Tambahkan es batu sesaat sebelum disajikan agar kuahnya tidak cepat hambar.</li>
+  </ol>
+</div>
+<div class="box">
+  <p><b>Penegasan Ulang atau Penutup</b></p>
+  <p class="mt-1">Sop buah paling nikmat disantap pada hari yang sama. Jika ingin menyiapkannya lebih awal, simpan buah dan kuah secara terpisah di dalam kulkas, lalu campurkan saat akan disajikan. Mudah bukan cara membuatnya? Jika kamu mengikuti langkah-langkah di atas dengan teliti, sop buah buatanmu pasti segar dan lezat. Selamat mencoba!</p>
+</div>`,
+
+`<h3>6️⃣ Trik Bedakan TERSURAT vs TERSIRAT</h3>
 <div class="box ok"><b>✅ TERSURAT = "Tersedia &amp; Terlihat Real"</b><br>
 <b>Pengertian:</b> informasi yang ditulis atau digambar secara langsung dan jelas.<br>
 <b>Trik Detektif:</b> baca gambarnya dengan teliti, jawabannya pasti tertulis di sana!<br>

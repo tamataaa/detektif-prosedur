@@ -23,6 +23,9 @@ function _lsTenants() {
 function _normUser(u) {
   return String(u || "").trim().toLowerCase();
 }
+function _normName(s) {
+  return String(s || "").trim().replace(/\s+/g, " ");
+}
 function _pubTenant(t) {
   if (!t) return null;
   return {
@@ -157,6 +160,115 @@ const DB = {
     list.push({ ...payload, sekolah: u });
     _lsSet(key, list);
     return { ok: true, mode: "local" };
+  },
+
+  async registerStudent(username, payload) {
+    const u = _normUser(username);
+    const cleanNama = _normName(payload && payload.nama);
+    const cleanKelas = String((payload && payload.kelas) || "").trim();
+    if (!u || !cleanNama || !cleanKelas) {
+      return { ok: false, error: "Nama dan kelas wajib diisi." };
+    }
+    if (this.isCloud()) {
+      return await _rpc("dp_register_student", {
+        p_username: u,
+        p_nama: cleanNama,
+        p_kelas: cleanKelas,
+        p_avatar: (payload && payload.avatar) || "🕵️",
+        p_sim: !!(payload && payload.sim)
+      });
+    }
+    const stKey = "dp_students:" + u;
+    const scKey = "dp_scores:" + u;
+    const students = _lsGet(stKey, []);
+    const scores = _lsGet(scKey, []);
+    const norm = cleanNama.toLowerCase();
+    if (!(payload && payload.sim)) {
+      const existing = students.find(s => _normName(s.nama).toLowerCase() === norm)
+        || scores.find(s => _normName(s.nama).toLowerCase() === norm);
+      if (existing) {
+        return {
+          ok: false,
+          duplicate: true,
+          existing_nama: existing.nama,
+          existing_kelas: existing.kelas,
+          error: `Nama "${cleanNama}" sudah terdaftar di sekolah ini (Kelas ${existing.kelas}). Gunakan nama lengkap berbeda agar tidak duplikat.`
+        };
+      }
+    }
+    const now = new Date().toISOString();
+    const idx = students.findIndex(s => _normName(s.nama).toLowerCase() === norm && s.kelas === cleanKelas);
+    if (idx >= 0) {
+      students[idx].last_seen_at = now;
+    } else {
+      students.push({
+        id: "local-st-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        nama: cleanNama,
+        kelas: cleanKelas,
+        avatar: (payload && payload.avatar) || "🕵️",
+        progress: {},
+        sim: !!(payload && payload.sim),
+        first_login_at: now,
+        last_seen_at: now
+      });
+    }
+    _lsSet(stKey, students);
+    return { ok: true, mode: "local", nama: cleanNama };
+  },
+
+  async loginStudent(username, nama) {
+    const u = _normUser(username);
+    const cleanNama = _normName(nama);
+    if (!u || !cleanNama) {
+      return { ok: false, error: "Nama lengkap wajib diisi." };
+    }
+    if (this.isCloud()) {
+      const res = await _rpc("dp_login_student", {
+        p_username: u,
+        p_nama: cleanNama
+      });
+      if (res && res.ok && res.tenant) applyTenantRuntime(res.tenant);
+      return res;
+    }
+    const t = _findLocalTenant(u);
+    if (!t) return { ok: false, error: "Sekolah tidak ditemukan." };
+    const stKey = "dp_students:" + u;
+    const scKey = "dp_scores:" + u;
+    const students = _lsGet(stKey, []);
+    const scores = _lsGet(scKey, []);
+    const norm = cleanNama.toLowerCase();
+    const now = new Date().toISOString();
+    let idx = students.findIndex(s => _normName(s.nama).toLowerCase() === norm);
+    let student = null;
+    if (idx >= 0) {
+      students[idx].last_seen_at = now;
+      student = students[idx];
+      _lsSet(stKey, students);
+    } else {
+      const sc = scores.find(s => _normName(s.nama).toLowerCase() === norm);
+      if (!sc) {
+        return {
+          ok: false,
+          not_found: true,
+          error: `Nama "${cleanNama}" belum terdaftar di ${t.nama_sekolah}. Silakan lakukan Registrasi Baru terlebih dahulu ya!`
+        };
+      }
+      student = {
+        id: "local-st-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        nama: sc.nama,
+        kelas: sc.kelas,
+        avatar: sc.avatar || "🕵️",
+        progress: { materi: 1, t1: 1, t2: 1, t3: 1, latihan: 1, kuis: 1 },
+        sim: false,
+        first_login_at: sc.mulai || sc.selesai || now,
+        last_seen_at: now
+      };
+      students.push(student);
+      _lsSet(stKey, students);
+    }
+    const pub = _pubTenant(t);
+    applyTenantRuntime(pub);
+    return { ok: true, mode: "local", student, tenant: pub };
   },
 
   async upsertStudent(username, payload) {

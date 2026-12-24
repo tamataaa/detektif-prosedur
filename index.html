@@ -6,7 +6,7 @@
 <title>Detektif Prosedur 🔍</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=15">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body class="min-h-screen">
 <header id="topbar" class="hidden sticky top-0 z-30 flex items-center justify-between px-3 py-2 text-white shadow-lg">
@@ -107,7 +107,32 @@
         <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>🎓</span> Kelas:</span>
         <select id="inKelas" required class="field"><option value="">-- Pilih kelas --</option><option>VII A</option><option>VII B</option><option>VII C</option><option>VII D</option><option>VII E</option><option>VII F</option></select>
       </label>
+      <p id="loginErr" class="text-rose-600 font-bold text-sm hidden"></p>
       <button class="btn btn-primary w-full btn-lg mt-2">🚪 Masuk Aplikasi</button>
+    </form>
+    <div class="mt-4 pt-4 border-t-2 border-dashed border-indigo-100 text-center">
+      <p class="text-xs font-bold text-slate-600 mb-2">Sudah pernah mendaftar sebelumnya?</p>
+      <button id="btnMasukLama" type="button" class="btn btn-soft w-full">🔑 Masuk dengan Nama Terdaftar</button>
+    </div>
+  </div>
+
+  <div id="siswaLoginBox" class="card hidden text-center max-w-lg mx-auto mt-4">
+    <div class="case-badge">MASUK AGEN TERDAFTAR</div>
+    <div class="text-7xl float my-2">🕵️‍♂️</div>
+    <h1 class="font-display text-3xl text-indigo-900 mt-1">Masuk Kembali 🔍</h1>
+    <p class="mt-1 text-slate-600 text-sm">Masukkan nama lengkap yang sudah pernah kamu daftarkan sebelumnya untuk melanjutkan misimu!</p>
+    <form id="returningForm" class="mt-5 text-left space-y-4">
+      <label class="block font-bold text-slate-800">
+        <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>🏫</span> Nama Sekolah:</span>
+        <select id="inRetSekolah" required class="field"><option value="">-- Memuat daftar sekolah... --</option></select>
+      </label>
+      <label class="block font-bold text-slate-800">
+        <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>👤</span> Nama Lengkap Terdaftar:</span>
+        <input id="inRetNama" required maxlength="50" class="field" placeholder="Tulis namamu yang sudah terdaftar...">
+      </label>
+      <p id="retErr" class="text-rose-600 font-bold text-sm hidden"></p>
+      <button class="btn btn-primary w-full btn-lg mt-2">🚪 Masuk Kembali</button>
+      <button id="btnBalikReg" type="button" class="btn btn-soft w-full">← Belum terdaftar? Registrasi Baru</button>
     </form>
   </div>
 </section>
@@ -116,7 +141,7 @@
 <section id="s-home" class="screen hidden">
   <div class="card card-hero">
     <div class="case-badge">MARKAS UTAMA BIRO DETEKTIF</div>
-    <h2 class="font-display text-2xl sm:text-3xl text-indigo-900 mt-1">Halo, Detektif <span id="hNama" class="text-amber-600"></span>! 🕶️</h2>
+    <h2 class="font-display text-2xl sm:text-3xl text-indigo-900 mt-1"><span id="hSalam">Halo</span>, Detektif <span id="hNama" class="text-amber-600"></span>! 🕶️</h2>
     <p id="hSekolah" class="text-sm font-bold text-indigo-700 mt-0.5"></p>
     <p class="mt-2 text-slate-700 leading-relaxed">Selamat datang di <b>Markas Utama</b>! Hari ini kamu ditugaskan untuk mengasah ketajaman analisismu dalam membongkar informasi tersurat dan tersirat yang ada dalam teks prosedur.</p>
     <p class="mt-3 font-bold text-amber-700 flex items-center gap-2"><span>⚡</span> <span>Pilih Menu Misimu Secara Berurutan Ya!</span></p>
@@ -126,18 +151,25 @@
 
 <!-- LAYAR 3: PETUNJUK -->
 <section id="s-info" class="screen hidden">
-  <div class="grid md:grid-cols-2 gap-4">
-    <div class="card">
-      <div class="case-badge">PANDUAN OPERASIONAL</div>
-      <h2 class="font-display text-xl text-indigo-900 mt-1">🎮 Gimana Cara Mainnya?</h2>
-      <ul class="mt-3 space-y-2.5 text-slate-700 text-sm sm:text-base">
-        <li class="flex items-start gap-2"><span>🏠</span> <span><b>Tombol Beranda:</b> Klik kapan saja untuk kembali ke markas utama.</span></li>
-        <li class="flex items-start gap-2"><span>🔍</span> <span><b>Fitur Zoom Image:</b> Perbesar gambar agar tulisan terbaca jelas!</span></li>
-        <li class="flex items-start gap-2"><span>🎬</span> <span><b>Pemutar Video:</b> Tekan Pause atau putar ulang kalau ada langkah yang terlewat.</span></li>
-        <li class="flex items-start gap-2"><span>🔊</span> <span><b>Tombol Suara:</b> Nyalakan/matikan efek suara di pojok kanan atas.</span></li>
-        <li class="flex items-start gap-2"><span>👆</span> <span><b>Geser &amp; Lepas / Ketuk:</b> Di latihan struktur, geser kotak ke wadah, atau ketuk kotak lalu ketuk wadahnya.</span></li>
-        <li class="flex items-start gap-2"><span>◀▶</span> <span><b>Tombol Panah:</b> Pindah slide materi ke belakang atau ke depan.</span></li>
-      </ul>
+  <div class="grid md:grid-cols-2 gap-4 items-start">
+    <div class="space-y-4">
+      <div class="card">
+        <div class="case-badge">PANDUAN OPERASIONAL</div>
+        <h2 class="font-display text-xl text-indigo-900 mt-1">🎮 Gimana Cara Mainnya?</h2>
+        <ul class="mt-3 space-y-2.5 text-slate-700 text-sm sm:text-base">
+          <li class="flex items-start gap-2"><span>🏠</span> <span><b>Tombol Beranda:</b> Klik kapan saja untuk kembali ke markas utama.</span></li>
+          <li class="flex items-start gap-2"><span>🔍</span> <span><b>Fitur Zoom Image:</b> Perbesar gambar agar tulisan terbaca jelas!</span></li>
+          <li class="flex items-start gap-2"><span>🎬</span> <span><b>Pemutar Video:</b> Tekan Pause atau putar ulang kalau ada langkah yang terlewat.</span></li>
+          <li class="flex items-start gap-2"><span>🔊</span> <span><b>Tombol Suara:</b> Nyalakan/matikan efek suara di pojok kanan atas.</span></li>
+          <li class="flex items-start gap-2"><span>👆</span> <span><b>Geser &amp; Lepas / Ketuk:</b> Di latihan struktur, geser kotak ke wadah, atau ketuk kotak lalu ketuk wadahnya.</span></li>
+          <li class="flex items-start gap-2"><span>◀▶</span> <span><b>Tombol Panah:</b> Pindah slide materi ke belakang atau ke depan.</span></li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="case-badge">CAPAIAN PEMBELAJARAN</div>
+        <h2 class="font-display text-xl text-indigo-900 mt-1">📚 Capaian Pembelajaran</h2>
+        <p class="mt-3 text-slate-700 text-sm sm:text-base leading-relaxed">Menganalisis informasi berupa gagasan, pandangan, arahan, dan/atau pesan dari berbagai tipe teks berwujud teks visual dan/atau audiovisual untuk menemukan makna yang tersurat dan tersirat.</p>
+      </div>
     </div>
     <div class="card">
       <div class="case-badge">TARGET CAPAIAN</div>
@@ -216,7 +248,7 @@
     <div class="card">
       <div class="case-badge">TAHAP 3 · AUDIOVISUAL</div>
       <h2 class="font-display text-xl text-indigo-900 mt-1">🎬 Misi Analisis Tersirat – Teks Prosedur Audiovisual</h2>
-      <p class="mt-1 text-slate-700"><b>Petunjuk Kerja:</b> <i>Putar video "Prosedur Pembuatan Es Kul-Kul" lalu jawab rahasia di balik videonya!</i></p>
+      <p class="mt-1 text-slate-700"><b>Petunjuk Kerja:</b> <i>Putar video "Prosedur Pembuatan Es Kul-Kul" (Sumber: YouTube/Exsaconcordia (2023)) lalu jawab rahasia di balik videonya!</i></p>
     </div>
     <div class="grid lg:grid-cols-2 gap-4 mt-4">
       <div class="card video-card lg:sticky lg:top-16 self-start">
@@ -279,9 +311,9 @@
 <footer class="credit">© 2026 Detektif Prosedur · Media Ajar Interaktif Bahasa Indonesia Kelas VII<br><span class="text-xs font-semibold">Dikembangkan oleh Safia Askha · 34102400008</span></footer>
 <div id="confetti"></div>
 <audio id="bgm" src="assets/bgm-landing.mp3" loop preload="auto"></audio>
-<script src="js/data.js?v=15"></script>
-<script src="js/supabase-config.js?v=15"></script>
-<script src="js/db.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/supabase-config.js?v=18"></script>
+<script src="js/db.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

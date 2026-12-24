@@ -30,7 +30,7 @@ Daftar kelas sama untuk semua sekolah: `VII A` – `VII F`.
 4. Salin seluruh isi file `supabase/schema.sql`, tempel ke SQL Editor, lalu klik **Run**.
 5. Pastikan tidak ada error. Cek di **Table Editor**: akan muncul 4 tabel (`dp_tenants`, `dp_students`, `dp_scores`, `dp_latihan`) dengan 5 baris awal di `dp_tenants`.
 
-> **Keamanan:** Semua tabel mengaktifkan RLS (Row Level Security). Browser hanya mengakses data lewat 10 fungsi RPC `SECURITY DEFINER`, sehingga `pin_hash` tidak pernah terekspos dan data antar sekolah tetap terpisah.
+> **Keamanan:** Semua tabel mengaktifkan RLS (Row Level Security). Browser hanya mengakses data lewat 12 fungsi RPC `SECURITY DEFINER`, sehingga `pin_hash` tidak pernah terekspos dan data antar sekolah tetap terpisah.
 
 ---
 

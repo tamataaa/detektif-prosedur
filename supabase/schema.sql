@@ -297,6 +297,193 @@ begin
 end;
 $$;
 
+-- 3.4c Registrasi siswa baru dengan pencegahan nama duplikat per sekolah
+create or replace function public.dp_register_student(
+  p_username text,
+  p_nama text,
+  p_kelas text,
+  p_avatar text default '🕵️',
+  p_sim boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_tenant_id uuid;
+  v_clean_nama text;
+  v_norm_nama text;
+  v_clean_kelas text;
+  v_ex_nama text;
+  v_ex_kelas text;
+  v_id uuid;
+begin
+  v_clean_nama := regexp_replace(trim(coalesce(p_nama, '')), '\s+', ' ', 'g');
+  v_norm_nama := lower(v_clean_nama);
+  v_clean_kelas := trim(coalesce(p_kelas, ''));
+
+  if v_clean_nama = '' or v_clean_kelas = '' then
+    return jsonb_build_object('ok', false, 'error', 'Nama dan kelas wajib diisi.');
+  end if;
+
+  select id into v_tenant_id
+  from public.dp_tenants
+  where lower(username) = lower(trim(p_username))
+  limit 1;
+
+  if v_tenant_id is null then
+    return jsonb_build_object('ok', false, 'error', 'Sekolah tidak ditemukan.');
+  end if;
+
+  if not coalesce(p_sim, false) then
+    select st.nama, st.kelas into v_ex_nama, v_ex_kelas
+    from public.dp_students st
+    where st.tenant_id = v_tenant_id
+      and lower(regexp_replace(trim(st.nama), '\s+', ' ', 'g')) = v_norm_nama
+    limit 1;
+
+    if v_ex_nama is null then
+      select sc.nama, sc.kelas into v_ex_nama, v_ex_kelas
+      from public.dp_scores sc
+      where sc.tenant_id = v_tenant_id
+        and lower(regexp_replace(trim(sc.nama), '\s+', ' ', 'g')) = v_norm_nama
+      limit 1;
+    end if;
+
+    if v_ex_nama is not null then
+      return jsonb_build_object(
+        'ok', false,
+        'duplicate', true,
+        'existing_nama', v_ex_nama,
+        'existing_kelas', v_ex_kelas,
+        'error', 'Nama "' || v_clean_nama || '" sudah terdaftar di sekolah ini (Kelas ' || v_ex_kelas || '). Gunakan nama lengkap berbeda agar tidak duplikat.'
+      );
+    end if;
+  end if;
+
+  insert into public.dp_students (
+    tenant_id, nama, kelas, avatar, progress, sim, first_login_at, last_seen_at
+  ) values (
+    v_tenant_id,
+    v_clean_nama,
+    v_clean_kelas,
+    coalesce(nullif(trim(p_avatar), ''), '🕵️'),
+    '{}'::jsonb,
+    coalesce(p_sim, false),
+    now(),
+    now()
+  )
+  on conflict (tenant_id, lower(nama), kelas)
+  do update set
+    last_seen_at = now()
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'nama', v_clean_nama);
+end;
+$$;
+
+-- 3.4d Masuk kembali dengan nama siswa terdaftar (pulihkan progres & data sekolah)
+create or replace function public.dp_login_student(
+  p_username text,
+  p_nama text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_t public.dp_tenants%rowtype;
+  v_clean_nama text;
+  v_norm_nama text;
+  v_st public.dp_students%rowtype;
+  v_sc record;
+begin
+  v_clean_nama := regexp_replace(trim(coalesce(p_nama, '')), '\s+', ' ', 'g');
+  v_norm_nama := lower(v_clean_nama);
+
+  if v_clean_nama = '' then
+    return jsonb_build_object('ok', false, 'error', 'Nama lengkap wajib diisi.');
+  end if;
+
+  select * into v_t
+  from public.dp_tenants
+  where lower(username) = lower(trim(p_username))
+  limit 1;
+
+  if v_t.id is null then
+    return jsonb_build_object('ok', false, 'error', 'Sekolah tidak ditemukan.');
+  end if;
+
+  select * into v_st
+  from public.dp_students st
+  where st.tenant_id = v_t.id
+    and lower(regexp_replace(trim(st.nama), '\s+', ' ', 'g')) = v_norm_nama
+  limit 1;
+
+  if v_st.id is not null then
+    update public.dp_students
+    set last_seen_at = now()
+    where id = v_st.id
+    returning * into v_st;
+  else
+    select sc.nama, sc.kelas, sc.avatar, sc.mulai, sc.selesai
+    into v_sc
+    from public.dp_scores sc
+    where sc.tenant_id = v_t.id
+      and lower(regexp_replace(trim(sc.nama), '\s+', ' ', 'g')) = v_norm_nama
+    order by sc.created_at desc
+    limit 1;
+
+    if v_sc.nama is null then
+      return jsonb_build_object(
+        'ok', false,
+        'not_found', true,
+        'error', 'Nama "' || v_clean_nama || '" belum terdaftar di ' || v_t.nama_sekolah || '. Silakan lakukan Registrasi Baru terlebih dahulu ya!'
+      );
+    end if;
+
+    insert into public.dp_students (
+      tenant_id, nama, kelas, avatar, progress, sim, first_login_at, last_seen_at
+    ) values (
+      v_t.id,
+      v_sc.nama,
+      v_sc.kelas,
+      coalesce(nullif(trim(v_sc.avatar), ''), '🕵️'),
+      '{"materi":1,"t1":1,"t2":1,"t3":1,"latihan":1,"kuis":1}'::jsonb,
+      false,
+      coalesce(v_sc.mulai, v_sc.selesai, now()),
+      now()
+    )
+    on conflict (tenant_id, lower(nama), kelas)
+    do update set last_seen_at = now()
+    returning * into v_st;
+  end if;
+
+  return jsonb_build_object(
+    'ok', true,
+    'student', jsonb_build_object(
+      'id', v_st.id,
+      'nama', v_st.nama,
+      'kelas', v_st.kelas,
+      'avatar', v_st.avatar,
+      'progress', v_st.progress,
+      'first_login_at', v_st.first_login_at,
+      'last_seen_at', v_st.last_seen_at
+    ),
+    'tenant', jsonb_build_object(
+      'id', v_t.id,
+      'username', v_t.username,
+      'nama_sekolah', v_t.nama_sekolah,
+      'aktif', v_t.aktif,
+      'config', v_t.config,
+      'bank_soal', v_t.bank_soal
+    )
+  );
+end;
+$$;
+
 -- 3.5 Login penguji (Username + PIN)
 create or replace function public.dp_penguji_login(
   p_username text,
@@ -553,6 +740,8 @@ grant execute on function public.dp_get_tenant_public(text) to anon, authenticat
 grant execute on function public.dp_submit_score(text, text, text, text, timestamptz, timestamptz, int, int, int, text, text, jsonb, boolean) to anon, authenticated;
 grant execute on function public.dp_submit_latihan(text, text, text, text, smallint, timestamptz, jsonb, int, int, boolean) to anon, authenticated;
 grant execute on function public.dp_upsert_student(text, text, text, text, jsonb, boolean) to anon, authenticated;
+grant execute on function public.dp_register_student(text, text, text, text, boolean) to anon, authenticated;
+grant execute on function public.dp_login_student(text, text) to anon, authenticated;
 grant execute on function public.dp_penguji_login(text, text) to anon, authenticated;
 grant execute on function public.dp_penguji_dashboard_data(text, text) to anon, authenticated;
 grant execute on function public.dp_penguji_save_bank(text, text, jsonb) to anon, authenticated;
