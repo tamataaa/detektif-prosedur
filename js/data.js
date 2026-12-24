@@ -154,7 +154,28 @@ let _runtimeCfg=null;
 function setRuntimeConfig(c){_runtimeCfg=(c&&typeof c==="object"&&Object.keys(c).length)?{...DEF_CFG,...c,ver:CFG_VER}:null}
 function getConfig(){if(_runtimeCfg)return _runtimeCfg;try{const c=JSON.parse(localStorage.getItem("dp_config"));if(!c)return DEF_CFG;if(c.ver!==CFG_VER)return {...DEF_CFG,pin:c.pin||DEF_CFG.pin};return {...DEF_CFG,...c}}catch{return DEF_CFG}}
 function hasilFor(skor,max=100){const p=skor/max*100,k=[...getConfig().kriteria].sort((a,b)=>b.min-a.min);return k.find(x=>p>=x.min)||k[k.length-1]}
-function printEl(el){el.classList.add("pt");document.body.classList.add("has-pt");window.print();setTimeout(()=>{el.classList.remove("pt");document.body.classList.remove("has-pt")},500)}
+function printEl(el,opts={}){
+  if(!el)return;
+  const escH=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  let wrap=document.getElementById("reportPrint");
+  if(!wrap){wrap=document.createElement("div");wrap.id="reportPrint";document.body.appendChild(wrap)}
+  const printedAt=new Date().toLocaleString("id-ID",{dateStyle:"long",timeStyle:"short"});
+  const title=opts.title||"Laporan – Detektif Prosedur";
+  const subtitle=opts.subtitle||"";
+  const clone=el.cloneNode(true);
+  clone.removeAttribute("id");
+  wrap.innerHTML=`<div class="rp-doc"><div class="rp-head"><div class="rp-brand">Detektif Prosedur 🔍</div><h2 class="rp-title">${escH(title)}</h2><div class="rp-meta">${subtitle?escH(subtitle)+" · ":""}Dicetak: ${escH(printedAt)}</div></div><div class="rp-body"></div><div class="rp-foot">© 2026 Detektif Prosedur · Media Ajar Interaktif Bahasa Indonesia Kelas VII<br>Dikembangkan oleh Safia Askha · 34102400008</div></div>`;
+  wrap.querySelector(".rp-body").appendChild(clone);
+  const st=document.createElement("style");
+  st.textContent="@page{size:A4 landscape;margin:10mm}";
+  document.head.appendChild(st);
+  document.documentElement.classList.add("print-report");
+  document.body.classList.add("print-report");
+  let cleaned=false;
+  const clean=()=>{if(cleaned)return;cleaned=true;document.documentElement.classList.remove("print-report");document.body.classList.remove("print-report");st.remove();window.removeEventListener("afterprint",clean)};
+  window.addEventListener("afterprint",clean);
+  setTimeout(()=>window.print(),150);
+}
 
 const KELAS=["VII A","VII B","VII C","VII D","VII E","VII F"];
 const DEF_BANK=JSON.parse(JSON.stringify({tersurat:Q_TERSURAT,tersirat:Q_TERSIRAT,kuis:Q_KUIS}));

@@ -1070,6 +1070,7 @@ button:disabled, .opt:disabled {
 .tbl td {
   padding: 0.6rem 0.8rem;
   border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
 }
 .tbl tr:nth-child(even) td {
   background: #f8fafc;
@@ -1082,6 +1083,51 @@ button:disabled, .opt:disabled {
   border-radius: var(--r-md);
   border: 2px solid var(--border-card);
   box-shadow: 0 4px 0 var(--border-card);
+}
+.tblwrap.tbl-scroll {
+  max-height: 65vh;
+  overflow: auto;
+}
+.tblwrap.tbl-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.name-cell .av {
+  flex: none;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.prog-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 240px;
+}
+.prog-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #64748b;
+  white-space: nowrap;
+}
+.prog-pill.ok {
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #047857;
+}
+.nowrap {
+  white-space: nowrap;
 }
 
 .bar {
@@ -1117,18 +1163,25 @@ button:disabled, .opt:disabled {
   margin-top: 2.5rem;
 }
 
-/* ===== 18. PRINT ISOLATION & HIGH QUALITY PRINT CERTIFICATE ===== */
-body.has-pt * { visibility: hidden; }
-.pt, .pt * { visibility: visible !important; }
-.pt { position: absolute; left: 0; top: 0; width: 100%; }
-body.has-pt .credit, body.has-pt .credit * { visibility: visible; }
-
+/* ===== 18. PRINT ISOLATION: LAPORAN TABEL & SERTIFIKAT ===== */
+#reportPrint { display: none; }
 #certPrint { display: none; }
+html.print-report, body.print-report,
 html.print-cert, body.print-cert { background: #ffffff !important; }
 @media print {
   header, .noprint { display: none !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0 !important; padding: 0 !important; }
+  html.print-report, body.print-report {
+    min-height: 0 !important;
+    height: auto !important;
+    width: 100% !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+  body.print-report > *:not(#reportPrint) { display: none !important; }
+  body.print-report #reportPrint { display: block !important; width: 100%; }
   html.print-cert, body.print-cert {
     min-height: 0 !important;
     height: 98vh !important;
@@ -1138,6 +1191,98 @@ html.print-cert, body.print-cert { background: #ffffff !important; }
   }
   body.print-cert > *:not(#certPrint) { display: none !important; }
   body.print-cert #certPrint { display: block !important; width: 100%; height: 100%; }
+}
+
+.rp-doc {
+  font-family: 'Nunito', sans-serif;
+  color: var(--ink-900);
+  width: 100%;
+  background: #ffffff;
+}
+.rp-head {
+  text-align: center;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 2.5px solid var(--gold-500);
+}
+.rp-brand {
+  font: 800 13px/1.2 'Baloo 2', sans-serif;
+  color: var(--gold-700);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rp-title {
+  font: 800 20px/1.25 'Baloo 2', sans-serif;
+  color: var(--ink-900);
+  margin: 2px 0;
+}
+.rp-meta {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+}
+#reportPrint .tblwrap {
+  max-height: none !important;
+  overflow: visible !important;
+  border: 1.5px solid var(--ink-700);
+  border-radius: 6px;
+  box-shadow: none !important;
+}
+#reportPrint .tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+#reportPrint .tbl thead {
+  display: table-header-group;
+}
+#reportPrint .tbl thead th {
+  position: static !important;
+  padding: 6px 7px;
+  font-size: 11px;
+  border-radius: 0 !important;
+  border-bottom: 1.5px solid var(--ink-900);
+}
+#reportPrint .tbl tbody tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+#reportPrint .tbl td {
+  padding: 5px 7px;
+  line-height: 1.35;
+  border-bottom: 1px solid #cbd5e1;
+}
+#reportPrint .name-cell {
+  gap: 5px;
+}
+#reportPrint .name-cell .av {
+  font-size: 13px;
+}
+#reportPrint .prog-wrap {
+  max-width: none;
+  gap: 3px;
+}
+#reportPrint .prog-pill {
+  font-size: 9.5px;
+  padding: 1px 5px;
+}
+.rp-summary {
+  margin-top: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-800);
+}
+.rp-foot {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1.5px dashed var(--gold-400);
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-700);
+  line-height: 1.45;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .pc {

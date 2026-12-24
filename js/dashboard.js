@@ -6,7 +6,7 @@ const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const fmt=t=>t?new Date(t).toLocaleString("id-ID",{dateStyle:"short",timeStyle:"short"}):"-";
 const L="ABCD";
 const TABS=[["siswa","👥 Daftar Siswa"],["rekap","📊 Rekap Nilai"],["latihan","📝 Hasil Latihan"],["analisis","📈 Analisis Soal"],["uji","🧪 Uji Coba"],["bank","📚 Bank Soal"],["atur","⚙️ Pengaturan"]];
-let tab="rekap",kelas="",draft=null,state={tenant:{username:auth.username,nama_sekolah:auth.nama_sekolah||auth.username,aktif:true,config:{},bank_soal:null},scores:[],latihan:[],students:[]};
+let tab="rekap",kelas="",cari="",fStatus="",draft=null,state={tenant:{username:auth.username,nama_sekolah:auth.nama_sekolah||auth.username,aktif:true,config:{},bank_soal:null},scores:[],latihan:[],students:[]};
 
 $("#logout").onclick=async()=>{if(await askConfirm({icon:"🔐",title:"Keluar dari Dashboard Penguji?",text:"Kamu akan kembali ke halaman awal. Data nilai dan soal tetap tersimpan.",yes:"Ya, Keluar",no:"Batal, Tetap di Sini"})){sessionStorage.removeItem("dp_role");sessionStorage.removeItem("dp_penguji_auth");location.href="index.html"}};
 
@@ -46,8 +46,9 @@ const itemBar=(label,w,n)=>{const sl=n?Math.round(w/n*100):0,bn=n?100-sl:0,tag=!
   return `<div class="mt-3"><div class="text-sm font-bold">${label}</div><div class="bar two my-1">${n?`<i class="g" style="width:${bn}%"></i><i style="width:${sl}%"></i>`:""}</div><div class="flex justify-between text-xs font-bold flex-wrap gap-1"><span class="text-emerald-700">✅ Benar ${bn}% (${n-w} siswa)</span><span class="text-rose-700">❌ Salah ${sl}% (${w} siswa)</span><span>${tag}</span></div></div>`};
 const data=()=>state.scores;
 const skey=x=>String(x.nama||"").trim().toLowerCase()+"|"+String(x.kelas||"").trim();
+const nameCell=x=>`<div class="name-cell"><span class="av">${avOf(x)}</span><span>${E(x.nama)}${x.sim?" 🧪":""}</span></div>`;
 const progLabel=p=>{const d=[];if(p?.materi)d.push("Materi");if(p?.t1)d.push("T1");if(p?.t2)d.push("T2");if(p?.t3)d.push("T3");if(p?.kuis)d.push("Kuis");return d.length?"Progres: "+d.join(", "):"Baru masuk"};
-const progBadges=p=>[["materi","📖 Materi"],["t1","🧩 T1"],["t2","🔍 T2"],["t3","🎬 T3"],["kuis","🏆 Kuis"]].map(([k,lbl])=>`<span style="display:inline-block;padding:2px 6px;margin:1px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid ${p?.[k]?"#10b981":"#cbd5e1"};background:${p?.[k]?"#ecfdf5":"#f1f5f9"};color:${p?.[k]?"#047857":"#64748b"}">${lbl}</span>`).join("");
+const progBadges=p=>`<div class="prog-wrap">`+[["materi","📖 Materi"],["t1","🧩 T1"],["t2","🔍 T2"],["t3","🎬 T3"],["kuis","🏆 Kuis"]].map(([k,lbl])=>`<span class="prog-pill${p?.[k]?" ok":""}">${lbl}</span>`).join("")+`</div>`;
 function mergedStudents(){
   const map=new Map();
   for(const st of state.students){
@@ -77,56 +78,117 @@ function mergedStudents(){
 }
 const V={
 siswa(v){
-  const all=mergedStudents(),rows=all.filter(x=>!kelas||x.kelas===kelas);
-  const doneCnt=rows.filter(x=>x.lastScore).length;
+  const statusVal=fStatus==="selesai"||fStatus==="belum"?fStatus:"";
+  fStatus=statusVal;
   v.innerHTML=`<div class="card"><div class="flex flex-wrap gap-2 items-center noprint">
    <select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===kelas?"selected":""}>${E(k)}</option>`).join("")}</select>
+   <select id="fStatus" class="field" style="width:auto;margin:0"><option value="">Semua status</option><option value="selesai" ${fStatus==="selesai"?"selected":""}>Selesai kuis</option><option value="belum" ${fStatus==="belum"?"selected":""}>Belum kuis</option></select>
+   <input id="qCari" type="search" class="field flex-1" style="margin:0;min-width:170px" placeholder="🔍 Cari nama siswa..." value="${E(cari)}">
    <button class="btn btn-soft" id="rf">🔄 Muat Ulang</button>
    <button class="btn btn-primary" id="xl">⬇️ Excel (CSV)</button><button class="btn btn-soft" id="pd">📄 PDF / Cetak</button></div>
-   <div class="flex flex-wrap gap-2 mt-3">
-     <span class="chip">👥 Total Siswa Masuk: ${rows.length}</span>
+   <div id="tblArea"></div></div>`;
+  const getRows=()=>{
+    const q=cari.trim().toLowerCase();
+    return mergedStudents().filter(x=>(!kelas||x.kelas===kelas)&&(!q||String(x.nama||"").toLowerCase().includes(q))&&(!fStatus||(fStatus==="selesai"?!!x.lastScore:!x.lastScore)));
+  };
+  const draw=()=>{
+    const rows=getRows(),doneCnt=rows.filter(x=>x.lastScore).length;
+    $("#tblArea").innerHTML=`<div class="flex flex-wrap gap-2 mt-3 noprint">
+     <span class="chip">👥 Total Siswa: ${rows.length}</span>
      <span class="chip" style="background:#ecfdf5;border-color:#10b981;color:#047857">✅ Selesai Kuis: ${doneCnt}</span>
      <span class="chip" style="background:#eef2ff;border-color:#6366f1;color:#3730a3">⏳ Belum Kuis: ${rows.length-doneCnt}</span>
-   </div>
-   <div id="rp" class="tblwrap mt-3"><h3 class="font-display text-lg p-3 pb-1">Daftar Siswa Masuk – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
-   <table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Waktu Masuk</th><th>Aktivitas Terakhir</th><th>Progres</th><th>Status / Skor Kuis</th></tr>
-   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${fmt(x.first_login_at)}</td><td>${fmt(x.last_seen_at)}</td><td>${progBadges(x.progress)}</td><td>${x.lastScore?`<b>${x.lastScore.skor}</b> · ${E(x.lastScore.status||"")}`:"⏳ Belum selesai kuis"}</td></tr>`).join("")||`<tr><td colspan="7" class="text-center p-4">Belum ada siswa yang masuk.</td></tr>`}</table></div></div>`;
-  $("#fk").onchange=e=>{kelas=e.target.value;render()};
+    </div>
+    <h3 class="font-display text-lg mt-3 mb-2 noprint">Daftar Siswa Masuk – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
+    <div id="rp">
+      <div class="tblwrap tbl-scroll">
+        <table class="tbl">
+          <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Waktu Masuk</th><th>Aktivitas Terakhir</th><th>Progres</th><th>Status / Skor Kuis</th></tr></thead>
+          <tbody>${rows.map((x,i)=>`<tr><td class="nowrap">${i+1}</td><td>${nameCell(x)}</td><td class="nowrap">${E(x.kelas)}</td><td class="nowrap">${fmt(x.first_login_at)}</td><td class="nowrap">${fmt(x.last_seen_at)}</td><td>${progBadges(x.progress)}</td><td>${x.lastScore?`<b>${x.lastScore.skor}</b> · ${E(x.lastScore.status||"")}`:"⏳ Belum selesai kuis"}</td></tr>`).join("")||`<tr><td colspan="7" class="text-center p-4">Belum ada siswa yang sesuai filter.</td></tr>`}</tbody>
+        </table>
+      </div>
+      <p class="rp-summary text-xs px-1">Total ditampilkan: <b>${rows.length} siswa</b> • Selesai kuis: <b>${doneCnt}</b> • Belum kuis: <b>${rows.length-doneCnt}</b></p>
+    </div>`;
+  };
+  draw();
+  $("#fk").onchange=e=>{kelas=e.target.value;draw()};
+  $("#fStatus").onchange=e=>{fStatus=e.target.value;draw()};
+  $("#qCari").oninput=e=>{cari=e.target.value;draw()};
   $("#rf").onclick=()=>loadDashboard(true);
-  $("#pd").onclick=()=>printEl($("#rp"));
-  $("#xl").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
-   const c=["No,Nama,Kelas,Waktu Masuk,Aktivitas Terakhir,Progres,Skor Kuis,Status",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.first_login_at),fmt(x.last_seen_at),progLabel(x.progress),x.lastScore?x.lastScore.skor:"-",x.lastScore?x.lastScore.status:"BELUM KUIS"].map(q).join(","))].join("\r\n");
-   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="daftar-siswa-"+auth.username+".csv";a.click()};
+  $("#pd").onclick=()=>{
+    const stLbl=fStatus==="selesai"?"Selesai kuis":fStatus==="belum"?"Belum kuis":"";
+    const sub=[kelas?"Kelas "+kelas:"Semua Kelas",stLbl?"Status: "+stLbl:"",cari.trim()?"Cari: "+cari.trim():""].filter(Boolean).join(" · ");
+    printEl($("#rp"),{title:"Daftar Siswa Masuk – "+state.tenant.nama_sekolah,subtitle:sub});
+  };
+  $("#xl").onclick=()=>{
+    const rows=getRows(),q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+    const c=["No,Nama,Kelas,Waktu Masuk,Aktivitas Terakhir,Progres,Skor Kuis,Status",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.first_login_at),fmt(x.last_seen_at),progLabel(x.progress),x.lastScore?x.lastScore.skor:"-",x.lastScore?x.lastScore.status:"BELUM KUIS"].map(q).join(","))].join("\r\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="daftar-siswa-"+auth.username+".csv";a.click();
+  };
 },
 rekap(v){
-  const all=data(),ks=KELAS,scoredRows=all.filter(x=>!kelas||x.kelas===kelas);
-  const scoredKeys=new Set(scoredRows.map(skey));
-  const pendingRows=state.students.filter(st=>(!kelas||st.kelas===kelas)&&!scoredKeys.has(skey(st))).map(st=>({
-    nama:st.nama,kelas:st.kelas,avatar:st.avatar,sim:!!st.sim,
-    mulai:st.first_login_at,selesai:null,skor:null,status:"BELUM KUIS",gelar:progLabel(st.progress)
-  }));
-  const rows=[...scoredRows,...pendingRows];
+  const statusVal=["lulus","remidial","belum"].includes(fStatus)?fStatus:"";
+  fStatus=statusVal;
   v.innerHTML=`<div class="card"><div class="flex flex-wrap gap-2 items-center noprint">
-   <select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${ks.map(k=>`<option ${k===kelas?"selected":""}>${E(k)}</option>`).join("")}</select>
+   <select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===kelas?"selected":""}>${E(k)}</option>`).join("")}</select>
+   <select id="fStatus" class="field" style="width:auto;margin:0"><option value="">Semua status</option><option value="lulus" ${fStatus==="lulus"?"selected":""}>Lulus</option><option value="remidial" ${fStatus==="remidial"?"selected":""}>Remidial</option><option value="belum" ${fStatus==="belum"?"selected":""}>Belum kuis</option></select>
+   <input id="qCari" type="search" class="field flex-1" style="margin:0;min-width:170px" placeholder="🔍 Cari nama siswa..." value="${E(cari)}">
    <button class="btn btn-soft" id="rf">🔄 Muat Ulang</button>
    <button class="btn btn-primary" id="xl">⬇️ Excel (CSV)</button><button class="btn btn-soft" id="pd">📄 PDF / Cetak</button></div>
-   <div id="rp" class="tblwrap mt-3"><h3 class="font-display text-lg p-3 pb-1">Rekap Hasil Belajar – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
-   <table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Mulai</th><th>Selesai</th><th>Skor</th><th>Status</th><th>Gelar / Progres</th></tr>
-   ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${fmt(x.mulai)}</td><td>${x.selesai?fmt(x.selesai||x.waktu):"-"}</td><td>${x.skor!==null&&x.skor!==undefined?`<b>${x.skor}</b>`:"-"}</td><td>${x.status==="BELUM KUIS"?"⏳ BELUM KUIS":E(x.status||"")}</td><td>${E(x.gelar||"")}</td></tr>`).join("")||`<tr><td colspan="8" class="text-center p-4">Belum ada siswa yang masuk.</td></tr>`}</table>
-   <p class="text-xs p-3 pt-2">🧪 = hasil uji coba penguji. Siswa masuk: <b>${new Set(rows.map(skey)).size}</b> • Selesai kuis: <b>${scoredRows.length}</b> • Rata-rata skor: <b>${scoredRows.length?(scoredRows.reduce((a,x)=>a+x.skor,0)/scoredRows.length).toFixed(1):"-"}</b> • Lulus: <b>${scoredRows.filter(x=>String(x.status||"").toUpperCase()==="LULUS").length}/${scoredRows.length}</b></p></div></div>`;
-  $("#fk").onchange=e=>{kelas=e.target.value;render()};
+   <div id="tblArea"></div></div>`;
+  const getRows=()=>{
+    const q=cari.trim().toLowerCase();
+    const scoredBase=data().filter(x=>!kelas||x.kelas===kelas);
+    const scoredKeys=new Set(scoredBase.map(skey));
+    const pendingBase=state.students.filter(st=>(!kelas||st.kelas===kelas)&&!scoredKeys.has(skey(st))).map(st=>({
+      nama:st.nama,kelas:st.kelas,avatar:st.avatar,sim:!!st.sim,
+      mulai:st.first_login_at,selesai:null,skor:null,status:"BELUM KUIS",gelar:progLabel(st.progress)
+    }));
+    const rows=[...scoredBase,...pendingBase].filter(x=>{
+      if(q&&!String(x.nama||"").toLowerCase().includes(q))return false;
+      const st=String(x.status||"").toUpperCase();
+      if(fStatus==="lulus")return st==="LULUS";
+      if(fStatus==="remidial")return st!=="LULUS"&&st!=="BELUM KUIS";
+      if(fStatus==="belum")return st==="BELUM KUIS";
+      return true;
+    });
+    const scoredRows=rows.filter(x=>x.skor!==null&&x.skor!==undefined);
+    return {rows,scoredRows};
+  };
+  const draw=()=>{
+    const {rows,scoredRows}=getRows();
+    $("#tblArea").innerHTML=`<h3 class="font-display text-lg mt-3 mb-2 noprint">Rekap Hasil Belajar – ${E(state.tenant.nama_sekolah)}${kelas?" ("+E(kelas)+")":""}</h3>
+    <div id="rp">
+      <div class="tblwrap tbl-scroll">
+        <table class="tbl">
+          <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Mulai</th><th>Selesai</th><th>Skor</th><th>Status</th><th>Gelar / Progres</th></tr></thead>
+          <tbody>${rows.map((x,i)=>`<tr><td class="nowrap">${i+1}</td><td>${nameCell(x)}</td><td class="nowrap">${E(x.kelas)}</td><td class="nowrap">${fmt(x.mulai)}</td><td class="nowrap">${x.selesai?fmt(x.selesai||x.waktu):"-"}</td><td class="nowrap">${x.skor!==null&&x.skor!==undefined?`<b>${x.skor}</b>`:"-"}</td><td class="nowrap">${x.status==="BELUM KUIS"?"⏳ BELUM KUIS":E(x.status||"")}</td><td>${E(x.gelar||"")}</td></tr>`).join("")||`<tr><td colspan="8" class="text-center p-4">Belum ada data yang sesuai filter.</td></tr>`}</tbody>
+        </table>
+      </div>
+      <p class="rp-summary text-xs px-1">🧪 = hasil uji coba penguji. Siswa masuk: <b>${new Set(rows.map(skey)).size}</b> • Selesai kuis: <b>${scoredRows.length}</b> • Rata-rata skor: <b>${scoredRows.length?(scoredRows.reduce((a,x)=>a+x.skor,0)/scoredRows.length).toFixed(1):"-"}</b> • Lulus: <b>${scoredRows.filter(x=>String(x.status||"").toUpperCase()==="LULUS").length}/${scoredRows.length}</b></p>
+    </div>`;
+  };
+  draw();
+  $("#fk").onchange=e=>{kelas=e.target.value;draw()};
+  $("#fStatus").onchange=e=>{fStatus=e.target.value;draw()};
+  $("#qCari").oninput=e=>{cari=e.target.value;draw()};
   $("#rf").onclick=()=>loadDashboard(true);
-  $("#pd").onclick=()=>printEl($("#rp"));
-  $("#xl").onclick=()=>{const q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
-   const c=["No,Nama,Kelas,Mulai,Selesai,Skor,Status,Gelar/Progres",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.mulai),x.selesai?fmt(x.selesai||x.waktu):"-",x.skor!==null&&x.skor!==undefined?x.skor:"-",x.status,x.gelar].map(q).join(","))].join("\r\n");
-   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="rekap-nilai-"+auth.username+".csv";a.click()};
+  $("#pd").onclick=()=>{
+    const stLbl=fStatus==="lulus"?"Lulus":fStatus==="remidial"?"Remidial":fStatus==="belum"?"Belum kuis":"";
+    const sub=[kelas?"Kelas "+kelas:"Semua Kelas",stLbl?"Status: "+stLbl:"",cari.trim()?"Cari: "+cari.trim():""].filter(Boolean).join(" · ");
+    printEl($("#rp"),{title:"Rekap Hasil Belajar – "+state.tenant.nama_sekolah,subtitle:sub});
+  };
+  $("#xl").onclick=()=>{
+    const {rows}=getRows(),q=s=>`"${String(s??"").replace(/"/g,'""')}"`;
+    const c=["No,Nama,Kelas,Mulai,Selesai,Skor,Status,Gelar/Progres",...rows.map((x,i)=>[i+1,x.nama,x.kelas,fmt(x.mulai),x.selesai?fmt(x.selesai||x.waktu):"-",x.skor!==null&&x.skor!==undefined?x.skor:"-",x.status,x.gelar].map(q).join(","))].join("\r\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download="rekap-nilai-"+auth.username+".csv";a.click();
+  };
 },
 latihan(v){
   const rows=state.latihan.filter(x=>!kelas||x.kelas===kelas);
   const bars=(t,Q,n)=>{const r=rows.filter(x=>x.tahap===n);return `<h3 class="font-display text-lg text-indigo-700 mt-4">${t} (${r.length} pengerjaan)</h3>`+Q.map((q,i)=>itemBar(`Soal ${i+1}: ${E(q.q.slice(0,60))}…`,r.filter(x=>x.jawab[i]!==q.a).length,r.length)).join("")};
   v.innerHTML=`<div class="card"><div class="flex flex-wrap gap-2 items-center"><select id="fk" class="field" style="width:auto;margin:0"><option value="">Semua kelas</option>${KELAS.map(k=>`<option ${k===kelas?"selected":""}>${k}</option>`).join("")}</select><button class="btn btn-soft" id="rf">🔄 Muat Ulang</button></div>
-   <h3 class="font-display text-lg mt-3">Hasil Latihan Tahap 2 &amp; 3 – ${E(state.tenant.nama_sekolah)}</h3><div class="tblwrap"><table class="tbl"><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Tahap</th><th>Waktu</th><th>Benar</th></tr>
-   ${rows.slice().reverse().map((x,i)=>`<tr><td>${i+1}</td><td>${avOf(x)} ${E(x.nama)}${x.sim?" 🧪":""}</td><td>${E(x.kelas)}</td><td>${x.tahap===2?"2 (Tersurat)":"3 (Tersirat)"}</td><td>${fmt(x.waktu)}</td><td><b>${x.benar}/${x.total}</b></td></tr>`).join("")||`<tr><td colspan="6" class="text-center p-4">Belum ada data latihan.</td></tr>`}</table></div></div>
+   <h3 class="font-display text-lg mt-3 mb-2">Hasil Latihan Tahap 2 &amp; 3 – ${E(state.tenant.nama_sekolah)}</h3><div class="tblwrap tbl-scroll"><table class="tbl"><thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Tahap</th><th>Waktu</th><th>Benar</th></tr></thead>
+   <tbody>${rows.slice().reverse().map((x,i)=>`<tr><td class="nowrap">${i+1}</td><td>${nameCell(x)}</td><td class="nowrap">${E(x.kelas)}</td><td class="nowrap">${x.tahap===2?"2 (Tersurat)":"3 (Tersirat)"}</td><td class="nowrap">${fmt(x.waktu)}</td><td class="nowrap"><b>${x.benar}/${x.total}</b></td></tr>`).join("")||`<tr><td colspan="6" class="text-center p-4">Belum ada data latihan.</td></tr>`}</tbody></table></div></div>
    <div class="card mt-3"><h3 class="font-display text-lg">Analisis Butir Soal Latihan</h3><p class="text-sm">Persentase benar dan salah dihitung dari semua pengerjaan (termasuk pengulangan).</p>${bars("Tahap 2 – Tersurat",Q_TERSURAT,2)}${bars("Tahap 3 – Tersirat",Q_TERSIRAT,3)}</div>`;
   $("#fk").onchange=e=>{kelas=e.target.value;render()};
   $("#rf").onclick=()=>loadDashboard(true);
