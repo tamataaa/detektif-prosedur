@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Detektif Prosedur 🔍</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=14">
+</head>
+<body class="min-h-screen">
+<header id="topbar" class="hidden sticky top-0 z-30 flex items-center justify-between px-3 py-2 text-white shadow-lg">
+  <button id="btnHome" class="btn-top" aria-label="Beranda">🏠</button>
+  <div id="topTitle" class="font-display text-lg truncate px-2">Detektif Prosedur 🔍</div>
+  <div class="flex gap-2">
+    <button id="btnProfil" class="btn-top" aria-label="Profil">👤</button>
+    <button id="btnMute" class="btn-top mutebtn" aria-label="Suara">🔊</button>
+  </div>
+</header>
+<main class="max-w-5xl mx-auto p-4 pb-16">
+
+<!-- LANDING -->
+<section id="s-landing" class="screen">
+  <button class="mutebtn btn-float" aria-label="Musik dan suara">🔊</button>
+  <div class="floaties" aria-hidden="true"><span>🔍</span><span>📜</span><span>🧩</span><span>🎬</span><span>🏆</span><span>🕵️</span></div>
+  
+  <div class="card card-hero text-center mt-4">
+    <div class="case-badge">📁 BIRO DETEKTIF BAHASA · KELAS VII</div>
+    <div class="text-7xl float my-2">🕵️‍♀️</div>
+    <h1 class="font-display text-4xl sm:text-5xl text-indigo-900 leading-tight">Detektif Prosedur 🔍</h1>
+    <p class="font-bold text-amber-700 text-lg mt-1">Misi Menganalisis Teks Visual &amp; Audiovisual</p>
+    <span class="chip inline-block mt-2">Bahasa Indonesia · Kelas VII · Teks Prosedur</span>
+    <p class="mt-3 text-slate-700 max-w-xl mx-auto text-base">Bongkar rahasia di balik teks prosedur! Temukan petunjuk <b>tersurat</b> dan pecahkan pesan <b>tersirat</b> seperti detektif sungguhan.</p>
+    <p id="bgmHint" class="text-xs font-bold text-indigo-600 hidden mt-3">🎵 Ketuk layar untuk menyalakan musik</p>
+    <button id="btnStart" class="btn btn-primary btn-lg mt-5">▶ Mulai Misi</button>
+  </div>
+
+  <div class="text-center mt-7">
+    <h2 class="font-display text-2xl text-indigo-900">🎯 3 Misi Hari Ini</h2>
+  </div>
+
+  <div class="grid sm:grid-cols-3 gap-4 mt-3">
+    <div class="card card-mission">
+      <div class="mission-num">MISI 1</div>
+      <div class="text-4xl my-2">🥇</div>
+      <b class="font-display text-lg text-indigo-900 block">Bedah Struktur Teks</b>
+      <p class="text-sm mt-1 text-slate-600">Pahami pengertian, tujuan, ciri, kaidah kebahasaan, jenis, dan 4 struktur teks prosedur.</p>
+    </div>
+    <div class="card card-mission">
+      <div class="mission-num">MISI 2</div>
+      <div class="text-4xl my-2">🥈</div>
+      <b class="font-display text-lg text-indigo-900 block">Lacak Makna Tersurat</b>
+      <p class="text-sm mt-1 text-slate-600">Jago menemukan informasi tersurat pada teks prosedur visual.</p>
+    </div>
+    <div class="card card-mission">
+      <div class="mission-num">MISI 3</div>
+      <div class="text-4xl my-2">🥉</div>
+      <b class="font-display text-lg text-indigo-900 block">Bongkar Pesan Tersirat</b>
+      <p class="text-sm mt-1 text-slate-600">Makin kritis menemukan makna tersirat pada teks prosedur audiovisual.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 text-center font-bold text-sm">
+    <div class="lchip">📖 Materi Interaktif</div>
+    <div class="lchip">🧩 Latihan Seru</div>
+    <div class="lchip">🎬 Analisis Video</div>
+    <div class="lchip">🏆 Kuis &amp; Sertifikat</div>
+  </div>
+</section>
+
+<!-- LAYAR 1: LOGIN -->
+<section id="s-login" class="screen hidden">
+  <div id="pengujiRow" class="flex justify-between items-center mb-3">
+    <button data-go="landing" class="chip chip-btn" type="button">← Halaman Awal</button>
+    <button id="btnPenguji" class="chip chip-btn" type="button">🔐 Masuk sebagai Penguji</button>
+  </div>
+  
+  <div id="pengujiBox" class="card hidden mt-3 text-center max-w-md mx-auto">
+    <div class="text-5xl my-2">🔐</div>
+    <h2 class="font-display text-2xl text-indigo-900">Masuk sebagai Penguji</h2>
+    <p class="text-sm text-slate-600 mt-1">Akses dashboard evaluasi nilai dan bank soal</p>
+    <input id="inUserPenguji" type="text" class="field mt-3 text-center text-base" placeholder="Username penguji (cth: smp4sultanagung)" autocomplete="username">
+    <input id="inPin" type="password" class="field mt-2 text-center tracking-widest text-lg" placeholder="Masukkan PIN penguji" autocomplete="off">
+    <p id="pinErr" class="text-rose-600 font-bold hidden mt-1">Username atau PIN salah, coba lagi ya.</p>
+    <button id="pengujiGo" type="button" class="btn btn-primary mt-3 w-full">Masuk Dashboard</button>
+    <button id="pengujiBack" type="button" class="btn btn-soft mt-2 w-full">← Login Siswa</button>
+  </div>
+
+  <div id="siswaCard" class="card text-center max-w-lg mx-auto mt-4">
+    <div class="case-badge">REGISTRASI AGEN RESMI</div>
+    <div class="text-7xl float my-2">🕵️</div>
+    <h1 class="font-display text-3xl text-indigo-900 mt-1">Detektif Prosedur 🔍</h1>
+    <p class="font-bold text-amber-700">Misi Menganalisis Teks Visual &amp; Audiovisual</p>
+    <h2 class="font-display text-xl text-indigo-900 mt-4">Selamat Datang, calon Detektif Prosedur! 👋</h2>
+    <p class="mt-1 text-slate-600 text-sm">Sebelum memulai petualangan membongkar rahasia teks prosedur, isi identitasmu terlebih dahulu di bawah ini ya!</p>
+    
+    <form id="loginForm" class="mt-5 text-left space-y-4">
+      <label class="block font-bold text-slate-800">
+        <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>👤</span> Nama Lengkap:</span>
+        <input id="inNama" required maxlength="50" class="field" placeholder="Tulis namamu...">
+      </label>
+      <label class="block font-bold text-slate-800">
+        <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>🏫</span> Nama Sekolah:</span>
+        <select id="inSekolah" required class="field"><option value="">-- Memuat daftar sekolah... --</option></select>
+      </label>
+      <label class="block font-bold text-slate-800">
+        <span class="flex items-center gap-1.5 mb-1 text-indigo-900"><span>🎓</span> Kelas:</span>
+        <select id="inKelas" required class="field"><option value="">-- Pilih kelas --</option><option>VII A</option><option>VII B</option><option>VII C</option><option>VII D</option><option>VII E</option><option>VII F</option></select>
+      </label>
+      <button class="btn btn-primary w-full btn-lg mt-2">🚪 Masuk Aplikasi</button>
+    </form>
+  </div>
+</section>
+
+<!-- LAYAR 2: BERANDA -->
+<section id="s-home" class="screen hidden">
+  <div class="card card-hero">
+    <div class="case-badge">MARKAS UTAMA BIRO DETEKTIF</div>
+    <h2 class="font-display text-2xl sm:text-3xl text-indigo-900 mt-1">Halo, Detektif <span id="hNama" class="text-amber-600"></span>! 🕶️</h2>
+    <p id="hSekolah" class="text-sm font-bold text-indigo-700 mt-0.5"></p>
+    <p class="mt-2 text-slate-700 leading-relaxed">Selamat datang di <b>Markas Utama</b>! Hari ini kamu ditugaskan untuk mengasah ketajaman analisismu dalam membongkar informasi tersurat dan tersirat yang ada dalam teks prosedur.</p>
+    <p class="mt-3 font-bold text-amber-700 flex items-center gap-2"><span>⚡</span> <span>Pilih Menu Misimu Secara Berurutan Ya!</span></p>
+  </div>
+  <div class="grid sm:grid-cols-2 gap-4 mt-5" id="menuGrid"></div>
+</section>
+
+<!-- LAYAR 3: PETUNJUK -->
+<section id="s-info" class="screen hidden">
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="card">
+      <div class="case-badge">PANDUAN OPERASIONAL</div>
+      <h2 class="font-display text-xl text-indigo-900 mt-1">🎮 Gimana Cara Mainnya?</h2>
+      <ul class="mt-3 space-y-2.5 text-slate-700 text-sm sm:text-base">
+        <li class="flex items-start gap-2"><span>🏠</span> <span><b>Tombol Beranda:</b> Klik kapan saja untuk kembali ke markas utama.</span></li>
+        <li class="flex items-start gap-2"><span>🔍</span> <span><b>Fitur Zoom Image:</b> Perbesar gambar agar tulisan terbaca jelas!</span></li>
+        <li class="flex items-start gap-2"><span>🎬</span> <span><b>Pemutar Video:</b> Tekan Pause atau putar ulang kalau ada langkah yang terlewat.</span></li>
+        <li class="flex items-start gap-2"><span>🔊</span> <span><b>Tombol Suara:</b> Nyalakan/matikan efek suara di pojok kanan atas.</span></li>
+        <li class="flex items-start gap-2"><span>👆</span> <span><b>Geser &amp; Lepas / Ketuk:</b> Di latihan struktur, geser kotak ke wadah, atau ketuk kotak lalu ketuk wadahnya.</span></li>
+        <li class="flex items-start gap-2"><span>◀▶</span> <span><b>Tombol Panah:</b> Pindah slide materi ke belakang atau ke depan.</span></li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="case-badge">TARGET CAPAIAN</div>
+      <h2 class="font-display text-xl text-indigo-900 mt-1">🎯 Target Misi Kamu Hari Ini</h2>
+      <ul class="mt-3 space-y-2.5 text-slate-700 text-sm sm:text-base">
+        <li class="flex items-start gap-2"><span>🥇</span> <span><b>Misi 1:</b> Kamu paham pengertian, tujuan, ciri, kaidah kebahasaan, jenis, dan 4 struktur penyusunan teks prosedur.</span></li>
+        <li class="flex items-start gap-2"><span>🥈</span> <span><b>Misi 2:</b> Kamu jago menemukan informasi tersurat pada teks prosedur visual.</span></li>
+        <li class="flex items-start gap-2"><span>🥉</span> <span><b>Misi 3:</b> Kamu makin kritis menemukan makna tersirat pada teks prosedur audiovisual.</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="text-center mt-6"><button class="btn btn-primary btn-lg" data-go="materi">Lanjut ke Ruang Baca 📖</button></div>
+</section>
+
+<!-- LAYAR 4: MATERI -->
+<section id="s-materi" class="screen hidden">
+  <div class="card card-binder">
+    <div class="binder-rings" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="flex justify-between items-center mb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">📖</span>
+        <h2 class="font-display text-xl text-indigo-900">Ruang Baca Materi</h2>
+      </div>
+      <span id="slideNo" class="chip"></span>
+    </div>
+    <div id="slideBody" class="slide-body"></div>
+    <div class="flex items-center justify-between mt-6 pt-4 border-t-2 border-dashed border-indigo-100 gap-2">
+      <button id="prevSlide" class="btn btn-soft">◀ Kembali</button>
+      <div id="dots" class="flex gap-1.5 items-center"></div>
+      <button id="nextSlide" class="btn btn-primary">Lanjut ▶</button>
+    </div>
+  </div>
+</section>
+
+<!-- LAYAR 5: LATIHAN -->
+<section id="s-latihan" class="screen hidden">
+  <div class="flex gap-2 mb-4" id="tahapNav"></div>
+
+  <div id="t1" class="tahap">
+    <div class="card">
+      <div class="case-badge">TAHAP 1 · STRUKTUR DASAR</div>
+      <h2 class="font-display text-xl text-indigo-900 mt-1">🧩 Susun Struktur Teks Prosedur!</h2>
+      <p class="mt-1 text-slate-700"><b>Petunjuk Kerja:</b> <i>Geser (drag) kotak teks lalu lepaskan (drop) ke wadah yang tepat. Di HP: ketuk kotak teks, lalu ketuk wadahnya.</i></p>
+    </div>
+    <div id="bank" class="grid gap-3 mt-4"></div>
+    <div id="zones" class="grid sm:grid-cols-2 gap-4 mt-4"></div>
+    <div id="t1done" class="hidden text-center mt-6">
+      <p class="font-bold text-emerald-700 text-lg mb-3">🎉 Hebat! Semua struktur sudah tersusun benar.</p>
+      <button class="btn btn-soft" id="t1reset">🔄 Ulangi</button>
+      <button class="btn btn-primary" data-tahap="2">Latihan Selanjutnya ➜</button>
+    </div>
+  </div>
+
+  <div id="t2" class="tahap hidden">
+    <div class="card">
+      <div class="case-badge">TAHAP 2 · TEKS VISUAL</div>
+      <h2 class="font-display text-xl text-indigo-900 mt-1">🔍 Misi Analisis Tersurat – Teks Prosedur Visual</h2>
+      <p class="mt-1 text-slate-700"><b>Petunjuk Kerja:</b> <i>Cermati infografis "Cara Sederhana Bersihkan Ponsel demi Bebas Kuman" (Sumber: Republika.co.id)! Gunakan fitur zoom jika tulisan kurang besar.</i></p>
+      <div class="flex gap-2 my-3 flex-wrap items-center">
+        <button class="btn btn-soft" id="zIn">🔍＋ Perbesar</button>
+        <button class="btn btn-soft" id="zOut">🔍－ Perkecil</button>
+        <button class="btn btn-soft" id="zReset">↺ Reset</button>
+        <span class="chip" id="zPct">100%</span>
+      </div>
+      <div id="imgBox" class="img-box"><img id="infoImg" src="assets/infografis-ponsel.jpg" alt="Infografis cara membersihkan ponsel" draggable="false"></div>
+    </div>
+    <h3 class="font-display text-xl mt-5 mb-2 text-indigo-900">Soal Latihan Detektif (Tersurat)</h3>
+    <div id="q2" class="space-y-4 mt-2"></div>
+    <div class="text-center mt-6">
+      <button class="btn btn-soft" id="t2reset">🔄 Ulangi</button>
+      <button class="btn btn-primary" data-tahap="3">Latihan Selanjutnya ➜</button>
+    </div>
+  </div>
+
+  <div id="t3" class="tahap hidden">
+    <div class="card">
+      <div class="case-badge">TAHAP 3 · AUDIOVISUAL</div>
+      <h2 class="font-display text-xl text-indigo-900 mt-1">🎬 Misi Analisis Tersirat – Teks Prosedur Audiovisual</h2>
+      <p class="mt-1 text-slate-700"><b>Petunjuk Kerja:</b> <i>Putar video "Prosedur Pembuatan Es Kul-Kul" lalu jawab rahasia di balik videonya!</i></p>
+    </div>
+    <div class="grid lg:grid-cols-2 gap-4 mt-4">
+      <div class="card video-card lg:sticky lg:top-16 self-start">
+        <div class="video-wrap"><iframe id="ytVideo" src="about:blank" title="Prosedur Pembuatan Es Kul-Kul" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+        <p class="text-sm mt-2 text-slate-600 font-bold">💡 Tonton sambil bertanya: "Mengapa pembuatnya melakukan hal itu?"</p>
+      </div>
+      <div>
+        <h3 class="font-display text-xl text-indigo-900 mb-2">Soal Latihan Detektif (Tersirat)</h3>
+        <div id="q3" class="space-y-4 mt-2"></div>
+      </div>
+    </div>
+    <div class="text-center mt-6">
+      <button class="btn btn-soft" id="t3reset">🔄 Ulangi</button>
+      <button class="btn btn-primary" data-go="kuis">Ke Kuis Akhir 🏆</button>
+    </div>
+  </div>
+</section>
+
+<!-- LAYAR 6: KUIS -->
+<section id="s-kuis" class="screen hidden">
+  <div id="kuisIntro" class="card text-center max-w-2xl mx-auto">
+    <div class="case-badge">MISI EVALUASI AKHIR</div>
+    <div class="text-7xl float my-2">🏆</div>
+    <h2 class="font-display text-3xl text-indigo-900 mt-1">Kuis Akhir Detektif Prosedur!</h2>
+    <p class="mt-2 text-slate-700 leading-relaxed">Kerjakan <span id="kuisTotal">20</span> soal analisis untuk menguji seberapa tajam kemampuanmu memahami dan membongkar teks prosedur! Selesai menjawab, klik <b>"KIRIM JAWABAN"</b> untuk langsung melihat Skor Akhir dan Sertifikat Gelar Detektifmu!</p>
+    <button id="kuisStart" class="btn btn-primary btn-lg mt-5">▶ MULAI KERJAKAN KUIS</button>
+  </div>
+  
+  <div id="kuisForm" class="hidden">
+    <div class="sticky top-14 z-20 text-center mb-3">
+      <span id="kuisCount" class="chip chip-count" style="box-shadow:0 4px 12px rgba(0,0,0,0.18)">Terjawab 0/20</span>
+    </div>
+    <div id="kuisQ" class="space-y-4"></div>
+    <div class="text-center mt-6">
+      <p id="kuisWarn" class="text-rose-600 font-bold mb-3 hidden">Masih ada soal yang belum dijawab ya!</p>
+      <button id="kuisSubmit" class="btn btn-primary btn-lg">📨 KIRIM JAWABAN</button>
+    </div>
+  </div>
+
+  <div id="kuisHasil" class="hidden">
+    <div id="cert" class="cert"></div>
+    <p id="syncStatus" class="text-xs font-bold text-center mt-2 text-slate-600"></p>
+    <div class="text-center mt-5 flex gap-2 justify-center flex-wrap">
+      <button class="btn btn-primary" id="dlCert">⬇️ Unduh Sertifikat</button>
+      <button class="btn btn-soft" id="printCert">🖨️ Cetak</button>
+      <button class="btn btn-soft" id="kuisRetry">🔄 Coba Lagi</button>
+      <button class="btn btn-primary" data-go="home">🏠 Ke Markas Utama</button>
+    </div>
+    <h3 class="font-display text-2xl mt-7 mb-3 text-indigo-900">📋 Pembahasan Soal</h3>
+    <div id="review" class="space-y-4 mt-2"></div>
+  </div>
+</section>
+
+<!-- LAYAR 7: PROFIL -->
+<section id="s-profil" class="screen hidden">
+  <div id="profilBody"></div>
+</section>
+
+</main>
+<footer class="credit">© 2026 Detektif Prosedur · Media Ajar Interaktif Bahasa Indonesia Kelas VII<br><span class="text-xs font-semibold">Dikembangkan oleh Safia Askha · 34102400008</span></footer>
+<div id="confetti"></div>
+<audio id="bgm" src="assets/bgm-landing.mp3" loop preload="auto"></audio>
+<script src="js/data.js?v=14"></script>
+<script src="js/supabase-config.js?v=14"></script>
+<script src="js/db.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
+</body>
+</html>
